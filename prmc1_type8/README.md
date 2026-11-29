@@ -59,7 +59,7 @@ Usage
         - Pattern 16, 32: Root + 4th + 7th scale degrees, Up & Down
 - CH6 Knob: Diatonic Transpose, 1 - 8
     - 1st, 2nd, 3rd, 4th, 5th, 6th, 7th, 8th scale degrees in Major Scale
-    - 1st, 2nd, 3rd, 3rd, 4th, 4th, 5th, 5th scale degrees in Major Pentatonic Scale
+    - 1st, 2nd, 3rd, 3rd, 4th, 5th, 6th, 6th scale degrees in Major Pentatonic Scale
 - CH7 Knob: Brightness (Cutoff), 0 - 64 - 127 (-64 - +0 - +63)
 - CH8 Knob: BPM, 30 - 120 - 240
     - BPM setting is disabled when MIDI clock is received
