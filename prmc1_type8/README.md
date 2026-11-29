@@ -1,7 +1,7 @@
 MIDI Controller PRMC-1 (type-8)
 ===============================
 
-**Version 0.2.3 (2026-11-15)**
+**Version 0.3.0 (2026-11-29)**
 
 MIDI Controller made with PicoRuby/R2P2 by ISGK Instruments (Ryo Ishigaki)
 
@@ -79,15 +79,16 @@ Usage
 [MIDI Implementation Chart](./MIDI_Implementation_Chart.md)
 ----------------------------------------------------------
 
-Change History
---------------
-
-- Version 0.2.3 (2026-11-15): Fix the sequencer advancing by up to about 1 second at once when the BPM Knob is turned after the MIDI clock was received
-
 Known Issues
 ------------
 
 - Calling methods such as `set_blue_led` sometimes result in an IOError (timeout)
+
+Change History
+--------------
+
+- Version 0.3.0 (2026-11-29): Send messages received at MIDI IN to MIDI OUT (MIDI Thru with merge); Fix the previous note not being stopped (or an error) when GATE_TIME is 6; Change root degree changes to be applied at the next step like other parameters; Refactor the code (as type-9)
+- Version 0.2.3 (2026-11-15): Fix the sequencer advancing by up to about 1 second at once when the BPM Knob is turned after the MIDI clock was received
 
 License
 -------

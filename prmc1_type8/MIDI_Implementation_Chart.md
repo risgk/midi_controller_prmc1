@@ -1,6 +1,6 @@
 ```
-  [MIDI Controller]                                               Date: 2026-11-15                           
-  Model: PRMC-1 (type-8)          MIDI Implementation Chart       Version: 0.2.3                             
+  [MIDI Controller]                                               Date: 2026-11-29                           
+  Model: PRMC-1 (type-8)          MIDI Implementation Chart       Version: 0.3.0                             
 +-------------------------------+---------------+---------------+-------------------------------------------+
 | Function...                   | Transmitted   | Recognized    | Remarks                                   |
 +-------------------------------+---------------+---------------+-------------------------------------------+
