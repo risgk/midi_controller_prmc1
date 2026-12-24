@@ -60,6 +60,8 @@
   #byte { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
   #byte > div { display: grid; justify-items: center; gap: 8px; }
   #byte .btn { width: 100%; height: 48px; padding: 0; }
+  #mode { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; font-size: 0.85rem; }
+  #mode b { display: inline-block; min-width: 2.4em; margin-left: 6px; padding: 1px 8px; border-radius: 4px; background: var(--ruby-pale); color: var(--ruby-dark); text-align: center; }
   details pre { margin-top: 10px; max-height: 320px; overflow: auto; white-space: pre-wrap; font: 0.8rem/1.4 ui-monospace, Consolas, monospace; user-select: text; -webkit-user-select: text; }
   details a { color: var(--ruby-dark); } summary { cursor: pointer; }
   #log { height: 126px; overflow: hidden; white-space: pre; font: 0.85rem/21px ui-monospace, Consolas, monospace; color: var(--muted); }
@@ -81,6 +83,11 @@
     <div class="field wide"><label for="output">MIDI Out</label><select id="output"></select></div>
     <span id="status" class="note" role="status">Turn the power on</span>
     <span id="loop" class="note error" role="alert" hidden>MIDI In is not used, because the messages of MIDI Out come back to it (a loop). Select another port.</span>
+    <div id="mode">
+      <span>MIDI Channel <b id="channel"></b></span>
+      <span>Send and Receive Start/Stop <b id="startstop"></b></span>
+      <span id="hint" class="note">To change: hold Z (Start/Stop) or X (Channel) while turning the power on</span>
+    </div>
   </section>
   <section>
     <div id="knobs" aria-label="Knobs"></div>
@@ -1428,6 +1435,7 @@ end
   const knobs = knobSettings.map(setting => setting[2]);
   let byteSwitch = 0xFF, playing = false, running = false, input = null, output = null, midiAccess = null;
   const pressed = { blue: false, red: false };
+  let startup = null;  // the states of the buttons when the power was turned on
   const knobLeds = [], bitLeds = [], logLines = [];
   let received = [];
   const ledColors = Array.from({ length: 9 }, () => [0, 0, 0]);
@@ -1440,7 +1448,9 @@ end
   // The registers and pins read and written by "prmc1_type9.rb"
   window.prmc1Hardware = {
     readGpio(pin) {
-      return (pin === BLUE_PIN ? pressed.blue : pin === RED_PIN ? pressed.red : false) ? 0 : 1;
+      // The buttons are read at the startup after the script is loaded
+      const buttons = running ? pressed : startup;
+      return (pin === BLUE_PIN ? buttons.blue : pin === RED_PIN ? buttons.red : false) ? 0 : 1;
     },
     readRegister(address, register) {
       if (!running) {
@@ -1569,8 +1579,19 @@ end
     $('byte').appendChild(cell);
   }
 
+  // The mode decided by the Dual Button at the startup, with the options of "prmc1_type9.rb"
+  // Before the power is turned on, the one if it were turned on now is shown
+  const option = name => document.querySelector('script[type="text/ruby"]').textContent.match(new RegExp(`^${name} = (\\w+)`, 'm'))[1];
+  function showMode() {
+    const buttons = startup || pressed;
+    $('channel').textContent = option(buttons.red ? 'MIDI_CHANNEL_ALT' : 'MIDI_CHANNEL');
+    $('startstop').textContent = (option('SEND_RECV_START_STOP') === 'true') !== buttons.blue ? 'On' : 'Off';
+    $('hint').hidden = startup !== null;
+  }
+  showMode();
+
   // Dual Button
-  const press = (name, down) => { pressed[name] = down; $(name).classList.toggle('down', down); };
+  const press = (name, down) => { pressed[name] = down; $(name).classList.toggle('down', down); showMode(); };
   ['blue', 'red'].forEach(name => {
     $(name).addEventListener('pointerdown', e => { $(name).setPointerCapture(e.pointerId); press(name, true); });
     ['pointerup', 'pointercancel'].forEach(type => $(name).addEventListener(type, () => press(name, false)));
@@ -1670,6 +1691,8 @@ end
       setTimeout(() => location.reload(), 100);
       return;
     }
+    startup = { ...pressed };
+    showMode();
     showStatus('Starting...');
     const script = document.createElement('script');
     script.src = 'prmc1_web_picoruby.js';

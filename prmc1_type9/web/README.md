@@ -29,7 +29,8 @@ How to Use
         - To check it, All Notes Off of the MIDI channel 16 is sent to MIDI Out when the ports are selected
     - "Browser MIDI Link" is only for MIDI Out
 4. Turn the Power on
-    - As PRMC-1, hold the blue (Z key) or red (X key) button at the startup to change Start/Stop or the MIDI Channel
+    - As PRMC-1, hold the blue (Z key) or red (X key) button while turning it on to change Start/Stop or the MIDI Channel
+    - The MIDI Channel and Send and Receive Start/Stop (On or Off) are shown below the MIDI ports
 5. Set the SW Switch to "1: Start" to play
 
 
