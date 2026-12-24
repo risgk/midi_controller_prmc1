@@ -120,10 +120,12 @@ To always use loopMIDI, change the line in the ".bat" file to `set MIDI_OUT=loop
 ### Windows: Ruby version of the bridge
 
 "usb_cdc_midi_bridge.rb" can be used instead of the ".bat" and ".ps1" files, if 64-bit Ruby (https://rubyinstaller.org/) is installed.
-Not tested with the actual hardware. No additional gems are needed, but a virtual MIDI port is needed as well.
+It works on Windows with loopMIDI. No additional gems are needed, but a virtual MIDI port is needed as well.
 
 - Run `ruby usb_cdc_midi_bridge.rb` instead of the step 2 above (do not run both bridges at the same time)
 - Add `--midi-out loopMIDI` to always use loopMIDI, `--port COM17` to specify the COM port, or `--show-messages` to see the messages
+- Press Ctrl+C to quit. "The bridge is stopped" is shown
+- "prmc1_type9.rb" is for Raspberry Pi Pico 2, not for the computer
 
 ### macOS and Linux
 
@@ -143,6 +145,7 @@ Known Issues
 ------------
 
 - Calling methods such as `set_blue_led` sometimes result in an IOError (timeout)
+- The Ruby version of the USB CDC MIDI bridge may rarely not quit by Ctrl+C on Windows (the cause is unknown). Close the command prompt in this case
 
 Change History
 --------------
