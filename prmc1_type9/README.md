@@ -90,27 +90,27 @@ PRMC-1 -> (USB CDC) -> bridge ("usb_cdc_midi_bridge.ps1") -> virtual MIDI port -
 ### Requirements
 
 - Windows (the bridge uses only Windows PowerShell, nothing to install)
-- A virtual MIDI port, either of:
-    - loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html (tested)
+- A virtual MIDI port, either of (the bridge uses the first one available):
     - "Default App Loopback (A)" and "(B)" of Windows MIDI Services, if available on your Windows 11 (not tested)
+    - loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html (tested)
 - SPMS-1 Web (optional): "spms1_editor.html" of SPMS-1 (type-2) https://github.com/risgk/midi_synthesizer_spms1
 
 ### Steps
 
-1. Start loopMIDI, and create a port (press "+") if there is none
+1. If the loopback of Windows is not available, start loopMIDI, and create a port (press "+") if there is none
 2. Double-click "start_usb_cdc_midi_bridge.bat" (not the ".ps1" file; keep both files in the same folder)
     - The COM port of PRMC-1 is found automatically, and found again after the USB cable is reconnected
+    - The bridge shows the port to select in "MIDI In": "Default App Loopback (B)" or "loopMIDI Port"
 3. Start PRMC-1. The bridge shows "Receiving"
-4. In SPMS-1 Web, select "loopMIDI Port" in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
-    - Do not select "loopMIDI Port" in "MIDI Out" (MIDI would loop)
+4. In SPMS-1 Web, select the port shown in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
+    - Do not select a loopback or loopMIDI port in "MIDI Out" (MIDI would loop)
 5. Turn on the Byte Switch bits and the SW Switch to play
 
-To use the loopback of Windows, change the line in the ".bat" file to `set MIDI_OUT=Default App Loopback (A)`,
-and select "Default App Loopback (B)" in "MIDI In".
+To always use loopMIDI, change the line in the ".bat" file to `set MIDI_OUT=loopMIDI`.
 
 ### Troubleshooting
 
-- The bridge lists the MIDI Out ports and quits: MIDI_OUT in the ".bat" file is not found. Start loopMIDI
+- The bridge lists the MIDI Out ports and quits: No port of MIDI_OUT in the ".bat" file is available. Start loopMIDI
 - "Waiting for PRMC-1": Check the USB cable and the firmware (R2P2 PICORUBY, not FEMTORUBY)
 - "... is not available": Close other applications using the COM port (e.g. a terminal). R2P2 Web Terminal should use "PicoRuby CDC"
 - "Receiving" but no sound: Check the SW Switch, the Byte Switch, and the MIDI channel

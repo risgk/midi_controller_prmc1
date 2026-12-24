@@ -1,6 +1,7 @@
 # Serial (raw MIDI bytes, e.g. "PicoRuby CDC MIDI") -> Windows MIDI Out bridge (one way)
 # Usage: powershell -ExecutionPolicy Bypass -File .\usb_cdc_midi_bridge.ps1 -MidiOut loopMIDI
 #   -MidiOut: a part of the name of the MIDI Out port (without it, the ports are listed)
+#             Names separated by ; are tried in order, e.g. "Default App Loopback (A);loopMIDI"
 #   -Port: e.g. COM17 (without it, "PicoRuby CDC MIDI" of R2P2 is found automatically)
 #   -ShowMessages: prints the messages except for Clock
 param(
@@ -120,22 +121,31 @@ if ($env:BRIDGE_TEST) { return }
 
 $names = [WinMidiOut]::Names()
 $id = -1
-if ($MidiOut -ne '') {
-  for ($i = 0; $i -lt $names.Length; $i++) {
-    if ($names[$i].IndexOf($MidiOut, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $id = $i; break }
+foreach ($candidate in $MidiOut.Split(';')) {
+  $candidate = $candidate.Trim()
+  if ($candidate -eq '') { continue }
+  for ($i = 0; $i -lt $names.Length -and $id -lt 0; $i++) {
+    if ($names[$i].IndexOf($candidate, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+    $r = [WinMidiOut]::Open($i)
+    if ($r -eq 0) { $id = $i } else { Write-Host "Cannot open MIDI Out '$($names[$i])': error $r" }
   }
+  if ($id -ge 0) { break }
 }
 if ($id -lt 0) {
-  if ($MidiOut -ne '') { Write-Host "MIDI Out '$MidiOut' is not found. If it is loopMIDI, start loopMIDI first" }
+  if ($MidiOut -ne '') { Write-Host "No MIDI Out port of '$MidiOut' is available. If you use loopMIDI, start loopMIDI first" }
   else { Write-Host 'No MIDI Out port is specified. Use start_usb_cdc_midi_bridge.bat, or -MidiOut' }
   Write-Host 'MIDI Out ports:'
   $names | ForEach-Object { Write-Host "  $_" }
   exit 1
 }
 
-$r = [WinMidiOut]::Open($id)
-if ($r -ne 0) { Write-Host "Cannot open MIDI Out '$($names[$id])': error $r"; exit 1 }
 Write-Host "MIDI Out: $($names[$id])   (Ctrl+C to quit)"
+# What is sent to the side A of the loopback of Windows comes out of the side B
+if ($names[$id] -match 'Loopback \(A\)') {
+  Write-Host "Select '$($names[$id].Replace('(A)', '(B)'))' in MIDI In of the synthesizer"
+} elseif ($names[$id] -match 'loopMIDI') {
+  Write-Host "Select '$($names[$id])' in MIDI In of the synthesizer"
+}
 
 function Stop-AllNotes {
   for ($ch = 0; $ch -lt 16; $ch++) { [void][WinMidiOut]::Send([byte[]]@((0xB0 + $ch), 123, 0)) }
