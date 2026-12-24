@@ -1,5 +1,6 @@
 require 'i2c'
 require 'uart'
+require 'usb/cdc/midi'
 
 # options
 MIDI_CHANNEL = 1
@@ -11,6 +12,7 @@ NOTE_ON_VELOCITY = 100
 NOTE_OFF_VELOCITY = 64
 LED_ON_VALUE = 1
 FOR_SAM2695 = true
+USB_CDC_MIDI_OUT = true  # sends the same data as MIDI OUT to the USB serial port "PicoRuby CDC MIDI"
 
 # Retries I2C transfers until they succeed (IOError such as timeout may occur)
 # The sequencer is processed before each transfer (not before each retry) to keep its timing
@@ -129,12 +131,52 @@ class M5UnitByteSwitch
   end
 end
 
+# Sends raw MIDI bytes to the USB CDC interface 2 of R2P2 without waiting, to keep the sequencer timing
+# USB::CDC::MIDIOutput is not used because it accepts events only (not raw bytes for MIDI Thru)
+# and may cut a message in the middle on timeout
+class UsbCdcMidiOut
+  MAX_PENDING_BYTES = 256
+
+  def initialize
+    @pending = ""
+  end
+
+  # Data is discarded while the port is not opened by the host
+  # While the host is not reading, data is kept up to MAX_PENDING_BYTES, and then discarded in units of write
+  def write(data)
+    return if !flush
+
+    if @pending.bytesize == 0
+      written = USB::CDC._midi_write(data, 0)
+      @pending = data.byteslice(written, data.bytesize - written) if written < data.bytesize
+    elsif @pending.bytesize + data.bytesize <= MAX_PENDING_BYTES
+      @pending << data
+    end
+  end
+
+  # Returns false if the port is not opened by the host
+  def flush
+    if !USB::CDC._midi_connected?
+      @pending = "" if @pending.bytesize > 0
+      return false
+    end
+
+    if @pending.bytesize > 0
+      written = USB::CDC._midi_write(@pending, 0)
+      @pending = @pending.byteslice(written, @pending.bytesize - written) if written > 0
+    end
+
+    true
+  end
+end
+
 class Midi
   # refs https://github.com/FortySevenEffects/arduino_midi_library
   SYSEX_TIMEOUT_USEC = 100_000
 
-  def initialize(uart:)
+  def initialize(uart:, usb_out: nil)
     @uart = uart
+    @usb_out = usb_out
     @status = nil
     @running_status = nil
     @data_bytes = ""
@@ -171,15 +213,15 @@ class Midi
 
   # System Real-Time messages may be sent at any time (even during SysEx)
   def send_clock
-    @uart.write(0xF8.chr)
+    write_output(0xF8.chr)
   end
 
   def send_start
-    @uart.write(0xFA.chr)
+    write_output(0xFA.chr)
   end
 
   def send_stop
-    @uart.write(0xFC.chr)
+    write_output(0xFC.chr)
   end
 
   def receive_byte
@@ -190,6 +232,8 @@ class Midi
   # Clock is not forwarded but yielded to the block
   # Start, Continue, and Stop are forwarded if forward_start_stop is true, otherwise yielded to the block
   def receive_and_forward(forward_start_stop)
+    @usb_out.flush if @usb_out
+
     usec = Time.now.usec
     elapsed_usec = (usec - @usec + 1_000_000) % 1_000_000
     @usec = usec
@@ -231,12 +275,17 @@ class Midi
 
   # private
 
+  def write_output(data)
+    @uart.write(data)
+    @usb_out.write(data) if @usb_out
+  end
+
   # Channel messages are not inserted into an incoming SysEx (they are sent after the SysEx)
   def send_message(message)
     if @in_sysex
       @pending_output << message
     else
-      @uart.write(message)
+      write_output(message)
     end
   end
 
@@ -288,13 +337,13 @@ class Midi
     @thru_output << 0xF7.chr
     @in_sysex = false
     flush_thru_output
-    @uart.write(@pending_output) if @pending_output.length > 0
+    write_output(@pending_output) if @pending_output.length > 0
     @pending_output = ""
   end
 
   def flush_thru_output
     return if @thru_output.length == 0
-    @uart.write(@thru_output)
+    write_output(@thru_output)
     @thru_output = ""
   end
 end
@@ -601,7 +650,8 @@ end
 # setup
 dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
 uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
-midi = Midi.new(uart: uart1)
+usb_out = USB_CDC_MIDI_OUT ? UsbCdcMidiOut.new : nil
+midi = Midi.new(uart: uart1, usb_out: usb_out)
 current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
 current_inputs[9] = dual_button.get_blue_button_input
 current_inputs[10] = dual_button.get_red_button_input
