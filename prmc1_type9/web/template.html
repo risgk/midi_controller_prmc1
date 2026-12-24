@@ -60,6 +60,8 @@
   #byte { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
   #byte > div { display: grid; justify-items: center; gap: 8px; }
   #byte .btn { width: 100%; height: 48px; padding: 0; }
+  details pre { margin-top: 10px; max-height: 320px; overflow: auto; white-space: pre-wrap; font: 0.8rem/1.4 ui-monospace, Consolas, monospace; user-select: text; -webkit-user-select: text; }
+  details a { color: var(--ruby-dark); } summary { cursor: pointer; }
   #log { height: 126px; overflow: hidden; white-space: pre; font: 0.85rem/21px ui-monospace, Consolas, monospace; color: var(--muted); }
   @media (max-width: 800px) { #knobs { grid-template-columns: repeat(4, 1fr); } }
   @media (max-width: 480px) { .inner { padding: 12px; } #knobs { padding: 16px 6px; gap: 16px 4px; } .dial { width: 72px; height: 72px; } }
@@ -75,8 +77,10 @@
 <main class="inner">
   <section class="bar">
     <div class="field"><span>Power</span><div id="power" class="switch" role="radiogroup" aria-label="Power"></div></div>
+    <div class="field wide"><label for="input">MIDI In</label><select id="input"></select></div>
     <div class="field wide"><label for="output">MIDI Out</label><select id="output"></select></div>
     <span id="status" class="note" role="status">Turn the power on</span>
+    <span id="loop" class="note error" role="alert" hidden>MIDI In is not used, because the messages of MIDI Out come back to it (a loop). Select another port.</span>
   </section>
   <section>
     <div id="knobs" aria-label="Knobs"></div>
@@ -102,8 +106,16 @@
     <h2>MIDI Out Messages</h2>
     <div id="log"></div>
   </section>
-  <p class="note">Clock is not shown in the messages. Drag a knob up or down, or use the mouse wheel or the arrow keys. Double-click a knob to reset it.
+  <p class="note">Clock and Active Sensing are not shown in the messages. Drag a knob up or down, or use the mouse wheel or the arrow keys. Double-click a knob to reset it.
     Keep this window visible: Web browsers slow down hidden pages, and the tempo gets unstable.</p>
+  <details class="note">
+    <summary>Licenses</summary>
+    <p>PRMC-1 (type-9) Web by ISGK Instruments (Ryo Ishigaki) is marked with
+      <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>.
+      It runs on <a href="https://github.com/picoruby/picoruby" target="_blank" rel="noopener">PicoRuby.wasm</a>
+      ("prmc1_web_picoruby.js"), which contains the following software.</p>
+    <pre>@LICENSES@</pre>
+  </details>
 </main>
 
 <script type="text/ruby">
@@ -132,9 +144,10 @@
     ['BPM', 'Tempo', 64, value => String(Math.min(240, Math.max(30, value * 2 - 8)))],
   ];
   const knobs = knobSettings.map(setting => setting[2]);
-  let byteSwitch = 0xFF, playing = false, running = false, output = null, midiAccess = null;
+  let byteSwitch = 0xFF, playing = false, running = false, input = null, output = null, midiAccess = null;
   const pressed = { blue: false, red: false };
   const knobLeds = [], bitLeds = [], logLines = [];
+  let received = [];
   const ledColors = Array.from({ length: 9 }, () => [0, 0, 0]);
 
   function showStatus(text, isError = false) {
@@ -169,17 +182,32 @@
         }
       }
     },
+    receiveMidi() {
+      if (received.length === 0) return '';
+      const text = received.join(',');
+      received = [];
+      return text;
+    },
     sendMidi(text) {
-      const bytes = text.split(',').map(Number);
-      if (output) {
-        try { output.send(bytes); } catch (e) { showStatus('MIDI Out error: ' + e.message, true); }
-      }
-      if (bytes[0] === 0xF8) return;
-      logLines.push(bytes.map(byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(' '));
-      if (logLines.length > LOG_LINES) logLines.shift();
-      $('log').textContent = logLines.join('\n');
+      // The data of MIDI Thru may have some messages, each of which starts with a status byte
+      const messages = [];
+      text.split(',').map(Number).forEach(byte => {
+        if (byte >= 0x80) messages.push([byte]);
+        else if (messages.length > 0) messages[messages.length - 1].push(byte);
+      });
+      messages.forEach(sendMessage);
     },
   };
+
+  function sendMessage(bytes) {
+    if (output) {
+      try { output.send(bytes); } catch (e) { showStatus('MIDI Out error: ' + e.message, true); }
+    }
+    if (bytes[0] === 0xF8 || bytes[0] === 0xFE) return;
+    logLines.push(bytes.map(byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(' '));
+    if (logLines.length > LOG_LINES) logLines.shift();
+    $('log').textContent = logLines.join('\n');
+  }
 
   function stopNotes() {
     if (output) for (let channel = 0; channel < 2; channel++) output.send([0xB0 + channel, 123, 0]);
@@ -269,13 +297,16 @@
     window.addEventListener('blur', () => press(name, false));
   });
 
-  // MIDI Out (the name of the port selected last is kept)
-  const STORAGE_KEY = 'prmc1-web-midi-out';
-  let savedName = '';
-  try { savedName = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { /* not available */ }
+  // MIDI In and MIDI Out (the names of the ports selected last are kept)
+  const STORAGE_KEYS = { input: 'prmc1-web-midi-in', output: 'prmc1-web-midi-out' };
+  const savedNames = { input: '', output: '' };
+  try {
+    for (const id in STORAGE_KEYS) savedNames[id] = localStorage.getItem(STORAGE_KEYS[id]) || '';
+  } catch (e) { /* not available */ }
 
   // Browser MIDI Link: sends the messages to another page of the same browser (e.g. SPMS-1 (type-2) Editor),
   // each as { data: [bytes] } on a BroadcastChannel. The pages must be of the same site, or both local files
+  // It is not in MIDI In: with no ID of the sender, two PRMC-1 Web would send the messages back to each other
   const browserMidiLink = window.BroadcastChannel ? {
     id: 'browser-midi-link', name: 'Browser MIDI Link', state: 'connected', channel: new BroadcastChannel('browser-midi-link'),
     send(bytes) { this.channel.postMessage({ data: bytes }); },
@@ -286,12 +317,45 @@
     if (browserMidiLink) ports.push(browserMidiLink);
     return ports;
   }
-  function listOutputs() {
-    const ports = outputPorts();
-    $('output').replaceChildren(new Option('(None)', ''), ...ports.map(port => new Option(port.name, port.id)));
-    const port = ports.find(port => output && port.id === output.id) || ports.find(port => port.name === savedName);
-    $('output').value = port ? port.id : '';
+  function inputPorts() {
+    return midiAccess ? [...midiAccess.inputs.values()] : [];
+  }
+  function listPorts() {
+    [['input', inputPorts(), input], ['output', outputPorts(), output]].forEach(([id, ports, current]) => {
+      $(id).replaceChildren(new Option('(None)', ''), ...ports.map(port => new Option(port.name, port.id)));
+      const port = ports.find(port => current && port.id === current.id) || ports.find(port => port.name === savedNames[id]);
+      $(id).value = port ? port.id : '';
+    });
     selectOutput();
+    selectInput();
+  }
+
+  // MIDI Thru would send the messages endlessly if those of MIDI Out came back to MIDI In (e.g. the same loopMIDI port).
+  // So All Notes Off of the channel 16 is sent first, and MIDI In is used only if it does not come back
+  const LOOP_TEST = [0xBF, 123, 0], LOOP_TEST_MSEC = 300;
+  let testedOutput = null;
+  async function selectInput() {
+    const next = inputPorts().find(port => port.id === $('input').value) || null;
+    if (next === input && output === testedOutput) return;
+    if (input && input !== next) input.onmidimessage = null;
+    input = next;
+    testedOutput = output;
+    received = [];
+    $('loop').hidden = true;
+    if (!next) return;
+    const tested = output, isCurrent = () => input === next && testedOutput === tested;
+    let looped = false;
+    next.onmidimessage = event => { if (LOOP_TEST.every((byte, index) => event.data[index] === byte)) looped = true; };
+    if (tested) {
+      try {
+        await next.open();
+        tested.send(LOOP_TEST);
+      } catch (e) { /* the port is not available */ }
+      await new Promise(resolve => setTimeout(resolve, LOOP_TEST_MSEC));
+      if (!isCurrent()) return;
+    }
+    $('loop').hidden = !looped;
+    next.onmidimessage = looped ? null : event => { if (running) received.push(...event.data); };
   }
   function selectOutput() {
     const next = outputPorts().find(port => port.id === $('output').value) || null;
@@ -299,17 +363,18 @@
     if (output && output.state === 'connected') stopNotes();
     output = next;
   }
-  $('output').addEventListener('change', () => {
-    savedName = $('output').value ? $('output').selectedOptions[0].textContent : '';
-    try { localStorage.setItem(STORAGE_KEY, savedName); } catch (e) { /* not available */ }
+  ['input', 'output'].forEach(id => $(id).addEventListener('change', () => {
+    savedNames[id] = $(id).value ? $(id).selectedOptions[0].textContent : '';
+    try { localStorage.setItem(STORAGE_KEYS[id], savedNames[id]); } catch (e) { /* not available */ }
     selectOutput();
-  });
-  listOutputs();
+    selectInput();
+  }));
+  listPorts();
   if (navigator.requestMIDIAccess) {
     navigator.requestMIDIAccess().then(access => {
       midiAccess = access;
-      midiAccess.addEventListener('statechange', listOutputs);
-      listOutputs();
+      midiAccess.addEventListener('statechange', listPorts);
+      listPorts();
     }, () => showStatus('MIDI devices are not allowed: only Browser MIDI Link can be used', true));
   } else {
     showStatus('Web MIDI is not available: only Browser MIDI Link can be used', true);
