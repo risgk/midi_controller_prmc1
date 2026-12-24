@@ -13,7 +13,9 @@ base64 = ->(name) { [File.binread("#{directory}/dist/#{name}")].pack('m0') }
 init = File.read("#{directory}/dist/init.iife.js", encoding: 'UTF-8')
 {
   "await import(baseURL + 'picoruby.js')" => "await import('data:text/javascript;base64,' + PICORUBY_JS)",
-  'await createModule()' => "await createModule({ locateFile: () => 'data:application/wasm;base64,' + PICORUBY_WASM })"
+  'await createModule()' => "await createModule({ locateFile: () => 'data:application/wasm;base64,' + PICORUBY_WASM })",
+  # Web browsers slow down the timers of hidden pages, but not those of Web Workers
+  'setTimeout(run, delay);' => 'wake(run, delay);'
 }.each do |from, to|
   abort "Not supported version: #{version}" if init.scan(from).length != 1
   init = init.sub(from) { to }
@@ -27,6 +29,21 @@ File.binwrite(File.expand_path('../prmc1_web_picoruby.js', __dir__), <<~JS)
   {
   const PICORUBY_JS = '#{base64.call('picoruby.js')}';
   const PICORUBY_WASM = '#{base64.call('picoruby.wasm')}';
+  // The timer runs in a Web Worker, so that PicoRuby keeps running while the page is hidden
+  const wake = (() => {
+    try {
+      const source = 'onmessage = event => setTimeout(postMessage, event.data, 0)';
+      const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+      // 4 ms: the same as the shortest delay of repeated setTimeout
+      return (callback, delay) => {
+        worker.onmessage = callback;
+        worker.postMessage(Math.max(delay, 4));
+      };
+    } catch (error) {
+      console.warn('Web Worker is not available:', error);
+      return setTimeout;
+    }
+  })();
   #{init.strip}
   }
 JS
