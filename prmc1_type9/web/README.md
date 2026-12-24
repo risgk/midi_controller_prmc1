@@ -50,8 +50,8 @@ Limitations
 
 - System Exclusive messages are not received at MIDI In
 - USB CDC MIDI Out is not emulated
-- The timing depends on the Web browser. The tempo gets unstable while the page is hidden
-    - To use it with another Web page, open them in separate windows, and keep both visible
+- The timing depends on the Web browser. The tempo is kept while the page is hidden too, with a timer in a Web Worker
+    - If the tempo is unstable, open the page in a separate window, and keep it visible
 
 
 Browser MIDI Link

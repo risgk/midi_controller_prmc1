@@ -151,7 +151,6 @@ and shows the chord name, the note, and the state of the clock too.
     - "Browser MIDI Link" plays SPMS-1 Web in the same Web browser, with no virtual MIDI port:
       in "spms1_editor.html" of SPMS-1 (type-2) v0.16.0 or later, select "Browser MIDI Link" in "MIDI In",
       and "SPMS-1 Web (Built-in)" in "MIDI Out"
-    - Open the two pages in separate windows, and keep both visible
 
 See [PRMC-1 (type-9) Web](./web/README.md) for details.
 
@@ -173,6 +172,7 @@ Change History
     - Add PRMC-1 Web (experimental), an emulator that runs "prmc1_type9.rb" in a Web browser
         - MIDI In and MIDI Out, and Browser MIDI Link to play SPMS-1 Web with no virtual MIDI port
         - The chord name, the note, and the state of the clock are shown
+        - The tempo is kept while the page is hidden
 - Version 0.3.1 (2026-11-15): Fix the sequencer advancing by up to about 1 second at once when the BPM Knob is turned after the MIDI clock was received
 - Version 0.3.0 (2026-10-14): Fix the previous note not being stopped (or an error) when GATE_TIME is 6; Change root degree changes to be applied at the next step like other parameters; Refactor the code
 - Version 0.2.0 (2026-10-06): Send messages received at MIDI IN to MIDI OUT (MIDI Thru with merge)
