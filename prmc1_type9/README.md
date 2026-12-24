@@ -168,9 +168,11 @@ Change History
 --------------
 
 - Version 0.4.0 (2026-12-24)
-    - Send the same data as MIDI OUT also to USB CDC MIDI of R2P2 (experimental)
-    - Add bridges from USB CDC MIDI to a MIDI port for Windows, macOS, and Linux
-    - Add PRMC-1 Web, an emulator for Web browsers (experimental), with Browser MIDI Link to play SPMS-1 Web
+    - Add USB CDC MIDI Out (experimental): the same data as MIDI OUT, including MIDI Thru, is sent to USB CDC MIDI of R2P2
+        - Add bridges to a MIDI port: PowerShell version for Windows, and Ruby version for Windows, macOS, and Linux
+    - Add PRMC-1 Web (experimental), an emulator that runs "prmc1_type9.rb" in a Web browser
+        - MIDI In and MIDI Out, and Browser MIDI Link to play SPMS-1 Web with no virtual MIDI port
+        - The chord name, the note, and the state of the clock are shown
 - Version 0.3.1 (2026-11-15): Fix the sequencer advancing by up to about 1 second at once when the BPM Knob is turned after the MIDI clock was received
 - Version 0.3.0 (2026-10-14): Fix the previous note not being stopped (or an error) when GATE_TIME is 6; Change root degree changes to be applied at the next step like other parameters; Refactor the code
 - Version 0.2.0 (2026-10-06): Send messages received at MIDI IN to MIDI OUT (MIDI Thru with merge)
