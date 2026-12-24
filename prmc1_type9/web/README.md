@@ -16,7 +16,10 @@ How to Use
 
 1. Open "prmc1_web.html" with Google Chrome or Microsoft Edge, and allow the use of MIDI devices
 2. Select a MIDI Out port
-    - To play a software synthesizer (e.g. SPMS-1 Web) on the same computer, use a virtual MIDI port:
+    - "Web App Link" plays another page which supports it in the same Web browser, with no driver:
+      select "Web App Link" also in MIDI In of SPMS-1 (type-2) Editor, and "SPMS-1 Web (Built-in)" in its MIDI Out
+        - Both pages must be on the same site (e.g. risgk.github.io), or both must be local files
+    - To play another software synthesizer on the same computer, use a virtual MIDI port:
       loopMIDI (Windows), IAC Driver (macOS), etc. Select the same port in MIDI In of the synthesizer
     - The bridges for USB CDC MIDI Out are not needed
 3. Turn the Power on

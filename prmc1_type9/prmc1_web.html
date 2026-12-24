@@ -1098,15 +1098,27 @@ end
   let savedName = '';
   try { savedName = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { /* not available */ }
 
-  function listOutputs() {
+  // Web App Link: sends the messages to another page of the same browser (e.g. SPMS-1 (type-2) Editor),
+  // each as { data: [bytes] } on a BroadcastChannel. The pages must be of the same site, or both local files
+  const webAppLink = window.BroadcastChannel ? {
+    id: 'web-app-link', name: 'Web App Link', state: 'connected', channel: new BroadcastChannel('web-app-link-midi'),
+    send(bytes) { this.channel.postMessage({ data: bytes }); },
+  } : null;
+
+  function outputPorts() {
     const ports = midiAccess ? [...midiAccess.outputs.values()] : [];
+    if (webAppLink) ports.push(webAppLink);
+    return ports;
+  }
+  function listOutputs() {
+    const ports = outputPorts();
     $('output').replaceChildren(new Option('(None)', ''), ...ports.map(port => new Option(port.name, port.id)));
     const port = ports.find(port => output && port.id === output.id) || ports.find(port => port.name === savedName);
     $('output').value = port ? port.id : '';
     selectOutput();
   }
   function selectOutput() {
-    const next = (midiAccess && midiAccess.outputs.get($('output').value)) || null;
+    const next = outputPorts().find(port => port.id === $('output').value) || null;
     if (next === output) return;
     if (output && output.state === 'connected') stopNotes();
     output = next;
@@ -1122,9 +1134,9 @@ end
       midiAccess = access;
       midiAccess.addEventListener('statechange', listOutputs);
       listOutputs();
-    }, () => showStatus('MIDI access is not allowed (or failed)', true));
+    }, () => showStatus('MIDI devices are not allowed: only Web App Link can be used', true));
   } else {
-    showStatus('Web MIDI is not available in this browser', true);
+    showStatus('Web MIDI is not available: only Web App Link can be used', true);
   }
 
   // Power (the script reads the Dual Button at the startup, as PRMC-1 does)
