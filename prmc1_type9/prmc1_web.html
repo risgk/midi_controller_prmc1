@@ -6,76 +6,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRMC-1 (type-9) Web</title>
 <style>
-  :root { color-scheme: dark; --panel: #24272c; --line: #3b4047; --text: #e8e9eb; --dim: #a2a8b0; --accent: #ff5a7d; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px; background: #16181b; color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-  main { max-width: 900px; margin: 0 auto; display: grid; gap: 14px; }
-  h1 { margin: 0; font-size: 20px; }
-  h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--dim); }
-  p { margin: 0; color: var(--dim); }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  button, select { font: inherit; color: inherit; background: #32363d; border: 1px solid #4b515a; border-radius: 6px; padding: 7px 12px; }
-  button { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #power { min-width: 110px; font-weight: 600; }
-  #power[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #16181b; }
-  #knobs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
-  .knob { text-align: center; font-size: 13px; }
-  .led { width: 9px; height: 9px; margin: 0 auto 8px; border-radius: 50%; background: #0c0d0f; border: 1px solid #4b515a; }
-  .dial { width: 58px; height: 58px; margin: 0 auto 6px; border-radius: 50%; background: #3a3f47; border: 2px solid #59606a; position: relative; cursor: ns-resize; touch-action: none; }
-  .dial::after { content: ""; position: absolute; left: 50%; top: 4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--text); transform-origin: 2px 23px; transform: rotate(var(--angle)); }
-  .value { color: var(--dim); font-variant-numeric: tabular-nums; }
-  #byte { display: grid; grid-template-columns: repeat(8, 44px); gap: 8px; }
-  .bit { width: 100%; height: 52px; padding: 0; }
-  .bit[aria-pressed="true"], #sw[aria-pressed="true"] { background: #6b7480; border-color: #a2a8b0; }
-  .push { min-width: 92px; min-height: 52px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  #blue { background: #2558b8; } #red { background: #b02a37; }
-  .push.down { filter: brightness(1.6); }
-  .controls { display: flex; flex-wrap: wrap; gap: 14px; }
-  .controls section { flex: 1 1 auto; }
-  #log { margin: 0; height: 132px; overflow: hidden; font: 13px/1.6 ui-monospace, monospace; color: var(--dim); white-space: pre; }
-  @media (max-width: 720px) { body { padding: 12px; } #knobs { grid-template-columns: repeat(4, 1fr); } #byte { grid-template-columns: repeat(4, 44px); } }
+  :root {
+    --ruby: #E0115F;
+    --ruby-dark: #a80c47;
+    --ruby-pale: #f6dbe5;
+    --ink: #2a1c22;
+    --muted: #75636b;
+    --line: #e6d9de;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #fbf7f8; color: var(--ink); user-select: none; -webkit-user-select: none; }
+  header { background: var(--ruby); color: #fff; }
+  .inner { max-width: 960px; margin: 0 auto; padding: 14px 20px; }
+  header .inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  h1 { font-size: 1.35rem; letter-spacing: 0.01em; }
+  header a { color: #fff; margin-left: auto; }
+  main.inner { display: grid; gap: 28px; padding-top: 18px; padding-bottom: 28px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+  .field { display: flex; align-items: center; gap: 10px; }
+  .field.wide { flex: 1 1 240px; max-width: 420px; min-width: 0; }
+  .field > label, .field > span, h2 { font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+  h2 { margin-bottom: 10px; }
+  select { font: inherit; width: 100%; min-width: 0; padding: 8px; border: 1px solid #b9a5ad; border-radius: 6px; background: #fff; color: var(--ink); }
+  .note { font-size: 0.85rem; color: var(--muted); }
+  .note.error { color: var(--ruby-dark); font-weight: 600; }
+  .btn { font: inherit; font-weight: 600; padding: 7px 14px; border: 1px solid #b9a5ad; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+  .btn:hover { border-color: var(--ruby); }
+  .btn.active { background: var(--ruby); border-color: var(--ruby); color: #fff; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  /* Two-position switch: the position it is in is filled */
+  .switch { display: inline-flex; }
+  .switch .btn { min-width: 64px; }
+  .switch .btn:first-child { border-radius: 6px 0 0 6px; }
+  .switch .btn:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+  .switch .btn.active:first-child { background: var(--ink); border-color: var(--ink); }
+  .switch.large .btn { min-width: 92px; min-height: 48px; }
+  #knobs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 18px 10px; padding: 22px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  .knob { display: grid; justify-items: center; gap: 8px; text-align: center; }
+  .led { width: 12px; height: 12px; border-radius: 50%; background: #dccfd4; }
+  /* The arc shows the value (270 degrees from the lower left), and its end the position */
+  .dial { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; cursor: ns-resize; touch-action: none; position: relative;
+    background: conic-gradient(from 225deg, var(--ruby) var(--angle), var(--ruby-pale) var(--angle) 270deg, transparent 270deg); }
+  .dial::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
+  .dial span { position: relative; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .knob div:last-child { font-size: 0.85rem; line-height: 1.3; }
+  .knob small { display: block; color: var(--muted); font-size: 0.75rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px 40px; }
+  .buttons { display: flex; gap: 8px; }
+  .push { min-height: 48px; color: #fff; touch-action: none; }
+  #blue { background: #2558b8; border-color: #2558b8; } #red { background: #c62828; border-color: #c62828; }
+  .push.down { filter: brightness(0.65); }
+  .byte { flex: 1 1 320px; max-width: 440px; }
+  #byte { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  #byte > div { display: grid; justify-items: center; gap: 8px; }
+  #byte .btn { width: 100%; height: 48px; padding: 0; }
+  #log { height: 126px; overflow: hidden; white-space: pre; font: 0.85rem/21px ui-monospace, Consolas, monospace; color: var(--muted); }
+  @media (max-width: 800px) { #knobs { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 480px) { .inner { padding: 12px; } #knobs { padding: 16px 6px; gap: 16px 4px; } .dial { width: 72px; height: 72px; } }
 </style>
 </head>
 <body>
-<main>
-  <div>
-    <h1>PRMC-1 (type-9) Web</h1>
-    <p>Prototype. Runs "prmc1_type9.rb" 0.4.0 as it is on PicoRuby.wasm</p>
+<header>
+  <div class="inner">
+    <h1>PRMC-1 (type-9) Web</h1><span>v0.4.0</span>
+    <a href="https://github.com/risgk/midi_controller_prmc1" target="_blank" rel="noopener">View on GitHub</a>
   </div>
-  <section class="row">
-    <button id="power" aria-pressed="false">Power On</button>
-    <label>MIDI Out <select id="output"><option value="">None</option></select></label>
-    <button id="devices">Use MIDI Devices</button>
-    <span id="status" role="status">Off</span>
+</header>
+<main class="inner">
+  <section class="bar">
+    <div class="field"><span>Power</span><div id="power" class="switch" role="radiogroup" aria-label="Power"></div></div>
+    <div class="field wide"><label for="output">MIDI Out</label><select id="output"></select></div>
+    <span id="status" class="note" role="status">Turn the power on</span>
   </section>
   <section>
-    <h2>Unit 8Angle</h2>
-    <div id="knobs"></div>
+    <div id="knobs" aria-label="Knobs"></div>
   </section>
-  <div class="controls">
+  <div class="row">
     <section>
       <h2>SW Switch</h2>
-      <button id="sw" class="push" aria-pressed="false">Stop</button>
+      <div id="sw" class="switch large" role="radiogroup" aria-label="SW Switch"></div>
     </section>
     <section>
-      <h2>Dual Button (Z and X keys)</h2>
-      <div class="row">
-        <button id="blue" class="push">Transpose -</button>
-        <button id="red" class="push">Transpose +</button>
+      <h2>Dual Button</h2>
+      <div class="buttons">
+        <button id="blue" class="btn push">Transpose - (Z)</button>
+        <button id="red" class="btn push">Transpose + (X)</button>
       </div>
     </section>
-    <section>
+    <section class="byte">
       <h2>Byte Switch (Sub-Steps)</h2>
       <div id="byte"></div>
     </section>
   </div>
   <section>
-    <h2>MIDI Out messages (except for Clock)</h2>
-    <pre id="log"></pre>
+    <h2>MIDI Out Messages</h2>
+    <div id="log"></div>
   </section>
-  <p>Drag a knob up or down, use the mouse wheel, or the arrow keys. Double-click a knob to reset it.
+  <p class="note">Clock is not shown in the messages. Drag a knob up or down, or use the mouse wheel or the arrow keys. Double-click a knob to reset it.
     Keep this window visible: Web browsers slow down hidden pages, and the tempo gets unstable.</p>
 </main>
 
@@ -906,7 +933,6 @@ loop do
 end
 
 </script>
-<script src="spms1_web_synth.js"></script>
 <script>
 (function() {
   const ANGLE8 = 0x43, BYTE_SWITCH = 0x46, BLUE_PIN = 18, RED_PIN = 19;
@@ -919,18 +945,26 @@ end
     document.querySelector('h1').textContent += ' (dev)';
   }
 
-  const step32 = value => String((value >> 2) + 1);
+  const degree = value => ((value >> 2) % 16 + 1) + (value >= 64 ? ' Alt' : '');
+  const pattern = value => String((value >> 2) + 1);
   const signed = value => (value > 64 ? '+' : '') + (value - 64);
   const knobSettings = [
-    ['Step 1 Root', 2, step32], ['Step 2 Root', 22, step32], ['Step 3 Root', 14, step32], ['Step 4 Root', 18, step32],
-    ['Arpeggio', 2, step32], ['Cutoff', 64, signed], ['Resonance', 64, signed],
-    ['BPM', 64, value => String(Math.min(240, Math.max(30, value * 2 - 8)))],
+    ['Step 1 Root', 'Degree', 2, degree], ['Step 2 Root', 'Degree', 22, degree],
+    ['Step 3 Root', 'Degree', 14, degree], ['Step 4 Root', 'Degree', 18, degree],
+    ['Arpeggio', 'Pattern', 2, pattern], ['Cutoff', 'CC#74', 64, signed],
+    ['Resonance', 'CC#71', 64, signed],
+    ['BPM', 'Tempo', 64, value => String(Math.min(240, Math.max(30, value * 2 - 8)))],
   ];
-  const knobs = knobSettings.map(setting => setting[1]);
+  const knobs = knobSettings.map(setting => setting[2]);
   let byteSwitch = 0xFF, playing = false, running = false, output = null, midiAccess = null;
   const pressed = { blue: false, red: false };
   const knobLeds = [], bitLeds = [], logLines = [];
   const ledColors = Array.from({ length: 9 }, () => [0, 0, 0]);
+
+  function showStatus(text, isError = false) {
+    $('status').textContent = text;
+    $('status').classList.toggle('error', isError);
+  }
 
   // The registers and pins read and written by "prmc1_type9.rb"
   window.prmc1Hardware = {
@@ -940,7 +974,7 @@ end
     readRegister(address, register) {
       if (!running) {
         running = true;
-        $('status').textContent = 'Running';
+        showStatus('Running');
       }
       if (address === BYTE_SWITCH) return byteSwitch;
       if (register === 0x20) return playing ? 1 : 0;
@@ -949,20 +983,20 @@ end
     writeRegister(address, register, value) {
       if (address === BYTE_SWITCH) {
         const led = bitLeds[register - 0x50];
-        if (led) led.style.background = value > 0 ? '#ff4040' : '';
+        if (led) led.style.background = value > 0 ? '#ff2020' : '';
       } else if (address === ANGLE8 && register >= 0x30) {
         const channel = (register - 0x30) >> 2, color = ledColors[channel];
         if (color[register & 3] === value) return;
         color[register & 3] = value;
         if (knobLeds[channel]) {
-          knobLeds[channel].style.background = color.some(v => v > 0) ? `rgb(${color.map(v => v > 0 ? 255 : 30)})` : '';
+          knobLeds[channel].style.background = color.some(v => v > 0) ? `rgb(${color.map(v => v > 0 ? 220 : 20)})` : '';
         }
       }
     },
     sendMidi(text) {
       const bytes = text.split(',').map(Number);
       if (output) {
-        try { output.send(bytes); } catch (e) { $('status').textContent = 'MIDI Out error: ' + e.message; }
+        try { output.send(bytes); } catch (e) { showStatus('MIDI Out error: ' + e.message, true); }
       }
       if (bytes[0] === 0xF8) return;
       logLines.push(bytes.map(byte => byte.toString(16).toUpperCase().padStart(2, '0')).join(' '));
@@ -975,21 +1009,22 @@ end
     if (output) for (let channel = 0; channel < 2; channel++) output.send([0xB0 + channel, 123, 0]);
   }
 
-  // Knobs
-  knobSettings.forEach(([name, initial, format], index) => {
+  // Knobs (of Unit 8Angle)
+  knobSettings.forEach(([name, hint, initial, format], index) => {
     const element = document.createElement('div');
     element.className = 'knob';
-    element.innerHTML = '<div class="led"></div><div class="dial" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="127"></div><div></div><div class="value"></div>';
-    const [led, dial, label, valueText] = element.children;
+    element.innerHTML = '<div class="led"></div><div class="dial" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="127"><span></span></div><div></div>';
+    const [led, dial, label] = element.children;
     label.textContent = name;
+    label.append(Object.assign(document.createElement('small'), { textContent: hint }));
     dial.setAttribute('aria-label', name);
     knobLeds.push(led);
     const set = value => {
       knobs[index] = Math.min(127, Math.max(0, Math.round(value)));
-      dial.style.setProperty('--angle', (knobs[index] / 127 * 270 - 135) + 'deg');
+      dial.style.setProperty('--angle', knobs[index] / 127 * 270 + 'deg');
+      dial.firstChild.textContent = format(knobs[index]);
       dial.setAttribute('aria-valuenow', knobs[index]);
-      valueText.textContent = format(knobs[index]);
-      dial.setAttribute('aria-valuetext', valueText.textContent);
+      dial.setAttribute('aria-valuetext', format(knobs[index]));
     };
     let startY = 0, startValue = 0;
     dial.addEventListener('pointerdown', e => { dial.setPointerCapture(e.pointerId); startY = e.clientY; startValue = knobs[index]; });
@@ -997,30 +1032,50 @@ end
     dial.addEventListener('dblclick', () => set(initial));
     dial.addEventListener('wheel', e => { e.preventDefault(); set(knobs[index] - Math.sign(e.deltaY) * 2); }, { passive: false });
     dial.addEventListener('keydown', e => {
-      const delta = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 8, PageDown: -8 }[e.key];
+      const delta = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 8, PageDown: -8, Home: -127, End: 127 }[e.key];
       if (delta) { e.preventDefault(); set(knobs[index] + delta); }
     });
     set(initial);
     $('knobs').appendChild(element);
   });
 
-  // SW Switch and Byte Switch (bit 7 is Sub-Step 1)
-  $('sw').addEventListener('click', () => {
-    playing = !playing;
-    $('sw').setAttribute('aria-pressed', playing);
-    $('sw').textContent = playing ? 'Start' : 'Stop';
-  });
+  // Two-position switches
+  function makeSwitch(element, labels, onChange) {
+    const buttons = labels.map((text, position) => {
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.textContent = text;
+      button.setAttribute('role', 'radio');
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-checked') === 'true') return;
+        show(position);
+        onChange(position === 1);
+      });
+      element.appendChild(button);
+      return button;
+    });
+    const show = position => buttons.forEach((button, index) => {
+      button.classList.toggle('active', index === position);
+      button.setAttribute('aria-checked', index === position);
+    });
+    show(0);
+  }
+  makeSwitch($('sw'), ['0: Stop', '1: Start'], on => { playing = on; });
+
+  // Byte Switch (bit 7 is Sub-Step 1)
   for (let bit = 7; bit >= 0; bit--) {
     const cell = document.createElement('div');
     const led = document.createElement('div'), button = document.createElement('button');
     led.className = 'led';
-    button.className = 'bit';
+    button.className = 'btn active';
     button.textContent = 8 - bit;
     button.setAttribute('aria-label', 'Sub-Step ' + (8 - bit));
     button.setAttribute('aria-pressed', 'true');
     button.addEventListener('click', () => {
       byteSwitch ^= 1 << bit;
-      button.setAttribute('aria-pressed', (byteSwitch >> bit & 1) === 1);
+      const on = (byteSwitch >> bit & 1) === 1;
+      button.classList.toggle('active', on);
+      button.setAttribute('aria-pressed', on);
     });
     bitLeds[bit] = led;
     cell.append(led, button);
@@ -1038,53 +1093,51 @@ end
     window.addEventListener('blur', () => press(name, false));
   });
 
-  // MIDI Out
-  const builtIns = window.Spms1WebSynth ? window.Spms1WebSynth.outputs || [window.Spms1WebSynth.output] : [];
+  // MIDI Out (the name of the port selected last is kept)
+  const STORAGE_KEY = 'prmc1-web-midi-out';
+  let savedName = '';
+  try { savedName = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { /* not available */ }
+
   function listOutputs() {
-    const selected = $('output').value;
     const ports = midiAccess ? [...midiAccess.outputs.values()] : [];
-    $('output').replaceChildren(...[{ id: '', name: 'None' }, ...builtIns, ...ports].map(port => new Option(port.name, port.id)));
-    $('output').value = [...builtIns, ...ports].some(port => port.id === selected) ? selected : '';
+    $('output').replaceChildren(new Option('(None)', ''), ...ports.map(port => new Option(port.name, port.id)));
+    const port = ports.find(port => output && port.id === output.id) || ports.find(port => port.name === savedName);
+    $('output').value = port ? port.id : '';
     selectOutput();
   }
   function selectOutput() {
-    const id = $('output').value;
-    const next = builtIns.find(port => port.id === id) || (midiAccess && midiAccess.outputs.get(id)) || null;
+    const next = (midiAccess && midiAccess.outputs.get($('output').value)) || null;
     if (next === output) return;
-    stopNotes();
+    if (output && output.state === 'connected') stopNotes();
     output = next;
   }
-  $('output').addEventListener('change', selectOutput);
-  $('devices').addEventListener('click', async () => {
-    try {
-      midiAccess = await navigator.requestMIDIAccess();
-      midiAccess.addEventListener('statechange', listOutputs);
-      listOutputs();
-      $('devices').textContent = midiAccess.outputs.size + ' MIDI device(s)';
-    } catch (e) {
-      $('status').textContent = 'MIDI devices cannot be used: ' + e.message;
-    }
+  $('output').addEventListener('change', () => {
+    savedName = $('output').value ? $('output').selectedOptions[0].textContent : '';
+    try { localStorage.setItem(STORAGE_KEY, savedName); } catch (e) { /* not available */ }
+    selectOutput();
   });
   listOutputs();
-  if (builtIns.length > 0) {
-    $('output').value = builtIns[0].id;
-    selectOutput();
+  if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess().then(access => {
+      midiAccess = access;
+      midiAccess.addEventListener('statechange', listOutputs);
+      listOutputs();
+    }, () => showStatus('MIDI access is not allowed (or failed)', true));
+  } else {
+    showStatus('Web MIDI is not available in this browser', true);
   }
 
   // Power (the script reads the Dual Button at the startup, as PRMC-1 does)
-  $('power').addEventListener('click', () => {
-    if ($('power').getAttribute('aria-pressed') === 'true') {
+  makeSwitch($('power'), ['Off', 'On'], on => {
+    if (!on) {
       stopNotes();
       setTimeout(() => location.reload(), 100);
       return;
     }
-    $('power').setAttribute('aria-pressed', 'true');
-    $('power').textContent = 'Power Off';
-    $('status').textContent = 'Loading PicoRuby.wasm...';
-    if (output && output.isSpms1WebSynth) window.Spms1WebSynth.prepare();
+    showStatus('Starting...');
     const script = document.createElement('script');
     script.src = 'prmc1_web_picoruby.js';
-    script.onerror = () => { $('status').textContent = '"prmc1_web_picoruby.js" is not found in the same folder'; };
+    script.onerror = () => showStatus('"prmc1_web_picoruby.js" is not found in the same folder', true);
     document.body.appendChild(script);
   });
   window.addEventListener('pagehide', stopNotes);
