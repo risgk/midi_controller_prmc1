@@ -949,8 +949,8 @@ end
   const pattern = value => String((value >> 2) + 1);
   const signed = value => (value > 64 ? '+' : '') + (value - 64);
   const knobSettings = [
-    ['Step 1 Root', 'Degree', 2, degree], ['Step 2 Root', 'Degree', 22, degree],
-    ['Step 3 Root', 'Degree', 14, degree], ['Step 4 Root', 'Degree', 18, degree],
+    ['Step 1 Root', 'Degree', 10, degree], ['Step 2 Root', 'Degree', 22, degree],
+    ['Step 3 Root', 'Degree', 6, degree], ['Step 4 Root', 'Degree', 18, degree],
     ['Arpeggio', 'Pattern', 2, pattern], ['Cutoff', 'CC#74', 64, signed],
     ['Resonance', 'CC#71', 64, signed],
     ['BPM', 'Tempo', 64, value => String(Math.min(240, Math.max(30, value * 2 - 8)))],
