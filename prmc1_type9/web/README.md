@@ -1,7 +1,7 @@
 PRMC-1 (type-9) Web
 ===================
 
-PRMC-1 Web (prototype): an emulator of PRMC-1 (type-9) that runs in a Web browser
+PRMC-1 Web (experimental): an emulator of PRMC-1 (type-9) that runs in a Web browser
 
 - "prmc1_type9.rb" runs as it is on PicoRuby.wasm, with emulated hardware (knobs, switches, buttons, LEDs, and MIDI OUT)
 - Open "prmc1_web.html" (in the parent folder) as a local file, or on a Web server (e.g. GitHub Pages)
@@ -18,6 +18,7 @@ How to Use
 2. Select a MIDI Out port
     - "Browser MIDI Link" plays another page which supports it in the same Web browser, with no driver:
       select "Browser MIDI Link" also in MIDI In of SPMS-1 (type-2) Editor, and "SPMS-1 Web (Built-in)" in its MIDI Out
+        - SPMS-1 (type-2) v0.16.0 or later is needed
         - Both pages must be on the same site (e.g. risgk.github.io), or both must be local files
     - To play another software synthesizer on the same computer, use a virtual MIDI port:
       loopMIDI (Windows), IAC Driver (macOS), etc. Select the same port in MIDI In of the synthesizer
@@ -33,6 +34,15 @@ Limitations
 - MIDI IN (Clock, Start/Stop, and MIDI Thru) and USB CDC MIDI Out are not emulated
 - The timing depends on the Web browser. The tempo gets unstable while the page is hidden
     - To use it with another Web page, open them in separate windows, and keep both visible
+
+
+Browser MIDI Link
+-----------------
+
+- MIDI messages are sent with BroadcastChannel, a standard feature of Web browsers
+    - Channel name: "browser-midi-link"
+    - Data: `{ data: [144, 60, 100] }`, an array of the bytes of one MIDI message
+- There is no ID of the sender or the receiver: every page listening to it receives all the messages
 
 
 Build

@@ -138,6 +138,20 @@ Not tested with the actual hardware. The bridge ("usb_cdc_midi_bridge.rb") makes
     - Add `--show-messages` to see the messages except for Clock
 3. In SPMS-1 Web, select "PRMC-1 USB CDC MIDI" in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
 
+PRMC-1 Web (experimental)
+-------------------------
+
+An emulator of PRMC-1 that runs "prmc1_type9.rb" in a Web browser, with no hardware and no network needed.
+
+1. Open "prmc1_web.html" with Google Chrome or Microsoft Edge ("prmc1_web_picoruby.js" must be in the same folder)
+2. Select a MIDI Out port, turn the Power on, and set the SW Switch to "1: Start"
+    - "Browser MIDI Link" plays SPMS-1 Web in the same Web browser, with no virtual MIDI port:
+      in "spms1_editor.html" of SPMS-1 (type-2) v0.16.0 or later, select "Browser MIDI Link" in "MIDI In",
+      and "SPMS-1 Web (Built-in)" in "MIDI Out"
+    - Open the two pages in separate windows, and keep both visible
+
+See [PRMC-1 (type-9) Web](./web/README.md) for details.
+
 [MIDI Implementation Chart](./MIDI_Implementation_Chart.md)
 ----------------------------------------------------------
 
@@ -150,7 +164,7 @@ Known Issues
 Change History
 --------------
 
-- Version 0.4.0 (2026-12-24): Send the same data as MIDI OUT also to USB CDC MIDI of R2P2 (experimental); Add bridges to a MIDI port for Windows, macOS, and Linux
+- Version 0.4.0 (2026-12-24): Send the same data as MIDI OUT also to USB CDC MIDI of R2P2 (experimental); Add bridges to a MIDI port for Windows, macOS, and Linux; Add PRMC-1 Web, an emulator for Web browsers (experimental)
 - Version 0.3.1 (2026-11-15): Fix the sequencer advancing by up to about 1 second at once when the BPM Knob is turned after the MIDI clock was received
 - Version 0.3.0 (2026-10-14): Fix the previous note not being stopped (or an error) when GATE_TIME is 6; Change root degree changes to be applied at the next step like other parameters; Refactor the code
 - Version 0.2.0 (2026-10-06): Send messages received at MIDI IN to MIDI OUT (MIDI Thru with merge)
@@ -161,3 +175,5 @@ License
 
 MIDI Controller PRMC-1 (type-9) by ISGK Instruments (Ryo Ishigaki) is marked with CC0 1.0.
 To view a copy of this license, visit https://creativecommons.org/publicdomain/zero/1.0/
+
+"prmc1_web_picoruby.js" contains PicoRuby and mruby (MIT License). See "web/licenses".
