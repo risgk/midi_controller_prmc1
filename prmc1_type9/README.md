@@ -119,12 +119,11 @@ To always use loopMIDI, change the line in the ".bat" file to `set MIDI_OUT=loop
 
 ### macOS and Linux
 
-Not tested with the actual hardware. The bridge ("usb_cdc_midi_bridge.py") makes a virtual MIDI port by itself.
+Not tested with the actual hardware. The bridge ("usb_cdc_midi_bridge.rb") makes a virtual MIDI port by itself.
 
-1. Install Python 3, and the requirements (in a virtual environment, if needed): `pip install pyserial python-rtmidi`
-    - python-rtmidi may be built from the source: a C++ compiler and, on Linux, the ALSA headers (e.g. "libasound2-dev") are needed
-    - On Linux, the user needs the permission to use the serial port (e.g. the "dialout" group)
-2. Run `python3 usb_cdc_midi_bridge.py`, and then start PRMC-1. The bridge shows "Receiving"
+1. Install Ruby (CRuby 2.6 or later), if it is not installed. No additional gems are needed
+    - On Linux, the ALSA library ("libasound.so.2") and the permission to use the serial port (e.g. the "dialout" group) are needed
+2. Run `ruby usb_cdc_midi_bridge.rb`, and then start PRMC-1. The bridge shows "Receiving"
     - If the serial port is not found, add `--port` and the 3rd serial port of PRMC-1 (e.g. `--port /dev/ttyACM2`)
     - Add `--show-messages` to see the messages except for Clock
 3. In SPMS-1 Web, select "PRMC-1 USB CDC MIDI" in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
