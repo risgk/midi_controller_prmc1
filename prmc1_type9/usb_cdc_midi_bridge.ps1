@@ -1,8 +1,10 @@
 # Serial (raw MIDI bytes, e.g. "PicoRuby CDC MIDI") -> Windows MIDI Out bridge (one way)
-# Usage: powershell -ExecutionPolicy Bypass -File .\usb_cdc_midi_bridge.ps1 -Port COM17 -MidiOut loopMIDI
-#        (without -MidiOut: lists the MIDI Out ports)   -ShowMessages: prints the messages except for Clock
+# Usage: powershell -ExecutionPolicy Bypass -File .\usb_cdc_midi_bridge.ps1 -MidiOut loopMIDI
+#   -MidiOut: a part of the name of the MIDI Out port (without it, the ports are listed)
+#   -Port: e.g. COM17 (without it, "PicoRuby CDC MIDI" of R2P2 is found automatically)
+#   -ShowMessages: prints the messages except for Clock
 param(
-  [string]$Port = 'COM17',
+  [string]$Port = '',
   [string]$MidiOut = '',
   [switch]$ShowMessages
 )
@@ -137,12 +139,29 @@ function Stop-AllNotes {
   for ($ch = 0; $ch -lt 16; $ch++) { [void][WinMidiOut]::Send([byte[]]@((0xB0 + $ch), 123, 0)) }
 }
 
+# Returns the COM port of the CDC interface 2 (MI_04) of R2P2, or '' if it is not connected
+function Find-MidiPort {
+  $found = @(Get-CimInstance Win32_PnPEntity -Filter "Name LIKE '%(COM%'" |
+    Where-Object { $_.DeviceID -match 'VID_16C0&PID_40[0-9A-F]{2}&MI_04' } |
+    ForEach-Object { if ($_.Name -match '\((COM\d+)\)') { $Matches[1] } })
+  if ($found.Count -gt 1) { Write-Host "Found $($found -join ', '): using $($found[0]) (use -Port to choose)" }
+  if ($found.Count -gt 0) { return $found[0] }
+  return ''
+}
+
 $errors = 0
 $buf = New-Object byte[] 4096
 $waiting = $false
 try {
   while ($true) {
-    $serial = New-Object System.IO.Ports.SerialPort $Port, 115200
+    $portName = $Port
+    if ($portName -eq '') { $portName = Find-MidiPort }   # each time, as the number may change
+    if ($portName -eq '') {
+      if (-not $waiting) { Write-Host 'Waiting for PRMC-1 (PicoRuby CDC MIDI) to be connected'; $waiting = $true }
+      Start-Sleep -Milliseconds 1000
+      continue
+    }
+    $serial = New-Object System.IO.Ports.SerialPort $portName, 115200
     $serial.DtrEnable = $true
     $serial.ReadTimeout = 500
     $parser = New-Object MidiStreamParser
@@ -150,7 +169,7 @@ try {
     try {
       $serial.Open()
       $waiting = $false
-      Write-Host "$Port opened"
+      Write-Host "$portName opened"
       while ($true) {
         # waits for data here (not by Start-Sleep, whose resolution is about 15 ms)
         try { $n = $serial.Read($buf, 0, $buf.Length) } catch [TimeoutException] { continue }
@@ -167,7 +186,7 @@ try {
         }
       }
     } catch {
-      if (-not $waiting) { Write-Host "$Port is not available, retrying: $($_.Exception.Message)"; $waiting = $true }
+      if (-not $waiting) { Write-Host "$portName is not available, retrying: $($_.Exception.Message)"; $waiting = $true }
       if ($received) { Stop-AllNotes }
     } finally {
       try { $serial.Dispose() } catch { }

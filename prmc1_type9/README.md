@@ -85,12 +85,11 @@ Playing SPMS-1 Web over USB (experimental, Windows)
 PRMC-1 -> (USB CDC) -> "usb_cdc_midi_bridge.ps1" -> loopMIDI -> SPMS-1 Web
 
 1. Start loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html and create a port
-2. Find the COM port of "PicoRuby CDC MIDI" (DeviceID contains MI_04)
-    - `Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match 'COM\d+' } | Select-Object Name, DeviceID`
-3. Run the bridge in PowerShell (change COM17 to the port found), and then start PRMC-1
-    - `powershell -ExecutionPolicy Bypass -File .\usb_cdc_midi_bridge.ps1 -Port COM17 -MidiOut loopMIDI`
-    - Add `-ShowMessages` to print the messages except for Clock
-4. In SPMS-1 Web, select the loopMIDI port in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
+2. Double-click "start_usb_cdc_midi_bridge.bat" (in the same folder as "usb_cdc_midi_bridge.ps1"), and then start PRMC-1
+    - The COM port of "PicoRuby CDC MIDI" is found automatically
+    - Edit MIDI_OUT in the file to use a MIDI Out port other than loopMIDI
+    - Options: `-Port COM17` to choose the COM port, `-ShowMessages` to print the messages except for Clock
+3. In SPMS-1 Web, select the loopMIDI port in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
     - Do not select the loopMIDI port in "MIDI Out" (MIDI would loop)
 
 - The COM port can be opened by only one application at a time
