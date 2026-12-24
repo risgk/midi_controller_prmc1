@@ -143,6 +143,9 @@ PRMC-1 Web (experimental)
 
 An emulator of PRMC-1 that runs "prmc1_type9.rb" in a Web browser, with no hardware and no network needed.
 
+PRMC-1 Web and Browser MIDI Link are for trying out and demos. For a steadier tempo and sound,
+use the devices (PRMC-1 and a synthesizer) with MIDI.
+
 It has all the features under "Usage" but USB CDC MIDI Out and System Exclusive messages at MIDI IN,
 and shows the chord name, the note, and the state of the clock too.
 
