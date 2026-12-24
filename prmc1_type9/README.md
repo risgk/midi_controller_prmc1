@@ -80,6 +80,23 @@ Usage
         - Set USB_CDC_MIDI_CHECK_DTR to true to send only while DTR is on (the host software must turn DTR on)
     - Set USB_CDC_MIDI_OUT to false to disable
 
+Playing SPMS-1 Web over USB (experimental, Windows)
+---------------------------------------------------
+
+PRMC-1 -> (USB CDC) -> "usb_cdc_midi_bridge.ps1" -> loopMIDI -> SPMS-1 Web
+
+1. Start loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html and create a port
+2. Find the COM port of "PicoRuby CDC MIDI" (DeviceID contains MI_04)
+    - `Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match 'COM\d+' } | Select-Object Name, DeviceID`
+3. Run the bridge in PowerShell (change COM17 to the port found), and then start PRMC-1
+    - `powershell -ExecutionPolicy Bypass -File .\usb_cdc_midi_bridge.ps1 -Port COM17 -MidiOut loopMIDI`
+    - Add `-ShowMessages` to print the messages except for Clock
+4. In SPMS-1 Web, select the loopMIDI port in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
+    - Do not select the loopMIDI port in "MIDI Out" (MIDI would loop)
+
+- The COM port can be opened by only one application at a time
+- Hairless MIDI<->Serial Bridge froze in our test when a MIDI Out port was selected, so the bridge above is used instead
+
 [MIDI Implementation Chart](./MIDI_Implementation_Chart.md)
 ----------------------------------------------------------
 
