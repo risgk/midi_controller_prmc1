@@ -60,7 +60,7 @@ public static class WinMidiOut {
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name;
     public ushort technology, voices, notes, channelMask; public uint support;
   }
-  [StructLayout(LayoutKind.Sequential)]
+  [StructLayout(LayoutKind.Sequential, Pack = 1)]
   struct Header {
     public IntPtr data; public uint length, recorded; public IntPtr user; public uint flags;
     public IntPtr next, reserved; public uint offset;

@@ -1,8 +1,8 @@
 #!/usr/bin/env ruby
-# Serial (raw MIDI bytes of "PicoRuby CDC MIDI") -> virtual MIDI port bridge for macOS and Linux (one way)
-# Usage: ruby usb_cdc_midi_bridge.rb [--port /dev/...] [--show-messages]
+# Serial (raw MIDI bytes of "PicoRuby CDC MIDI") -> MIDI port bridge for macOS, Linux, and Windows (one way)
+# Usage: ruby usb_cdc_midi_bridge.rb [--port PORT] [--midi-out NAMES] [--show-messages]
 # This is for CRuby on the computer (not for PicoRuby), and needs no additional gems
-# For Windows, use start_usb_cdc_midi_bridge.bat
+# On macOS and Linux, a virtual MIDI port is made. On Windows, an existing MIDI Out port (e.g. loopMIDI) is used
 require 'fiddle'
 require 'io/console'
 require 'optparse'
@@ -155,10 +155,204 @@ class AlsaMidiOut
   end
 end
 
+# MIDI Out port of WinMM (Windows)
+class WinMidiOut
+  # What is sent to the side A of the loopback of Windows comes out of the side B
+  DEFAULT_NAMES = 'Default App Loopback (A);loopMIDI'
+  CAPS_SIZE = 84
+  HEADER_SIZE = 112  # MIDIHDR (packed) on 64-bit Windows
+  STILL_PLAYING = 65
+
+  attr_reader :name
+
+  # names: parts of the names of the ports separated by ; (the first one available is used)
+  def initialize(names)
+    raise 'Only 64-bit Ruby is supported' if Fiddle::SIZEOF_VOIDP != 8
+    winmm = Fiddle.dlopen('winmm.dll')
+    @get_count = Native.function(winmm, 'midiOutGetNumDevs', [], Native::INT)
+    @get_caps = Native.function(winmm, 'midiOutGetDevCapsW', [Native::PTR, Native::PTR, Native::INT], Native::INT)
+    @open = Native.function(winmm, 'midiOutOpen', [Native::PTR, Native::INT, Native::PTR, Native::PTR, Native::INT], Native::INT)
+    @short = Native.function(winmm, 'midiOutShortMsg', [Native::PTR, Native::INT], Native::INT)
+    @prepare, @long, @unprepare = %w[midiOutPrepareHeader midiOutLongMsg midiOutUnprepareHeader].map do |name|
+      Native.function(winmm, name, [Native::PTR, Native::PTR, Native::INT], Native::INT)
+    end
+    @errors = 0
+    open_first(names)
+  end
+
+  def send_message(message)
+    result = message[0] == 0xF0 ? send_sysex(message) : @short.call(@handle, self.class.pack_short(message))
+    return if result == 0
+    @errors += 1
+    puts "MIDI Out error #{result} (#{@errors} times)" if @errors <= 10 || @errors % 1000 == 0
+  end
+
+  # The unused bytes must be 0
+  def self.pack_short(message)
+    message.each_with_index.sum { |byte, index| byte << (8 * index) }
+  end
+
+  private
+
+  def open_first(names)
+    ports = Array.new(@get_count.call) { |id| port_name(id) }
+    names.split(';').map(&:strip).reject(&:empty?).each do |candidate|
+      ports.each_with_index do |port, id|
+        next if !port.downcase.include?(candidate.downcase)
+        reference = "\0" * Fiddle::SIZEOF_VOIDP
+        result = @open.call(reference, id, nil, nil, 0)
+        if result == 0
+          @handle = Fiddle::Pointer.new(reference.unpack('J')[0])
+          @name = port
+          return
+        end
+        puts "Cannot open MIDI Out '#{port}': error #{result}"
+      end
+    end
+    raise "No MIDI Out port of '#{names}' is available. If you use loopMIDI, start loopMIDI first\n" \
+          "MIDI Out ports:\n#{ports.map { |port| "  #{port}" }.join("\n")}"
+  end
+
+  def port_name(id)
+    caps = "\0" * CAPS_SIZE
+    return '' if @get_caps.call(id, caps, CAPS_SIZE) != 0
+    caps.byteslice(8, 64).force_encoding('UTF-16LE').encode('UTF-8', invalid: :replace, undef: :replace).sub(/\0.*/m, '')
+  end
+
+  def send_sysex(message)
+    data = Fiddle::Pointer.malloc(message.length)
+    header = Fiddle::Pointer.malloc(HEADER_SIZE)
+    data[0, message.length] = message.pack('C*')
+    header[0, HEADER_SIZE] = [data.to_i, message.length].pack('JL').ljust(HEADER_SIZE, "\0")
+    result = @prepare.call(@handle, header, HEADER_SIZE)
+    if result == 0
+      result = @long.call(@handle, header, HEADER_SIZE)
+      retries = 0
+      while @unprepare.call(@handle, header, HEADER_SIZE) == STILL_PLAYING
+        retries += 1
+        return STILL_PLAYING if retries > 1000  # the memory is still in use, so it is not freed
+        sleep 0.001
+      end
+    end
+    Fiddle.free(data.to_i)
+    Fiddle.free(header.to_i)
+    result
+  end
+end
+
+# Serial port of macOS and Linux
+class UnixSerialPort
+  # DTR is turned on by opening the port
+  def self.open(path)
+    File.open(path, File::RDWR | File::NOCTTY | File::NONBLOCK) do |file|
+      file.raw!
+      yield new(file)
+    end
+  end
+
+  def initialize(file)
+    @file = file
+  end
+
+  # Waits for data, and returns it (may be empty)
+  def read
+    @file.wait_readable
+    data = @file.read_nonblock(4096, exception: false)
+    raise EOFError, 'disconnected' if data.nil?
+    data == :wait_readable ? '' : data
+  end
+end
+
+# Serial port of Windows
+class WindowsSerialPort
+  GENERIC_READ_WRITE = -0x40000000  # 0xC0000000 as a signed integer
+  OPEN_EXISTING = 3
+  INVALID_HANDLE = [-1, 0xFFFFFFFFFFFFFFFF]  # signed or unsigned
+  DCB_SIZE = 28
+  DCB_FLAGS = (1 << 0) | (1 << 4) | (1 << 12)  # fBinary, DTR_CONTROL_ENABLE, RTS_CONTROL_ENABLE
+  # Returns as soon as any data is received, or in 500 ms
+  TIMEOUTS = [0xFFFFFFFF, 0xFFFFFFFF, 500, 0, 0].pack('L5')
+  BUFFER_SIZE = 4096
+
+  def self.open(name)
+    port = new(name)
+    begin
+      yield port
+    ensure
+      port.close
+    end
+  end
+
+  def initialize(name)
+    kernel = Fiddle.dlopen('kernel32.dll')
+    create = Native.function(kernel, 'CreateFileW', [Native::PTR, Native::INT, Native::INT, Native::PTR, Native::INT, Native::INT, Native::PTR], Native::PTR)
+    get_state = Native.function(kernel, 'GetCommState', [Native::PTR, Native::PTR], Native::INT)
+    set_state = Native.function(kernel, 'SetCommState', [Native::PTR, Native::PTR], Native::INT)
+    set_timeouts = Native.function(kernel, 'SetCommTimeouts', [Native::PTR, Native::PTR], Native::INT)
+    @read_file = Native.function(kernel, 'ReadFile', [Native::PTR, Native::PTR, Native::INT, Native::PTR, Native::PTR], Native::INT)
+    @close_handle = Native.function(kernel, 'CloseHandle', [Native::PTR], Native::INT)
+
+    path = "\\\\.\\#{name}\0".encode('UTF-16LE')
+    @handle = create.call(path, GENERIC_READ_WRITE, 0, nil, OPEN_EXISTING, 0, nil)
+    raise IOError, 'cannot open (in use, or disconnected)' if INVALID_HANDLE.include?(@handle.to_i)
+
+    dcb = [DCB_SIZE].pack('L').ljust(DCB_SIZE, "\0")
+    succeeded = get_state.call(@handle, dcb) != 0
+    dcb[4, 8] = [115_200, DCB_FLAGS].pack('L2')
+    dcb[18, 3] = [8, 0, 0].pack('C3')  # 8 bits, no parity, 1 stop bit
+    succeeded &&= set_state.call(@handle, dcb) != 0 && set_timeouts.call(@handle, TIMEOUTS) != 0
+    return if succeeded
+    close
+    raise IOError, 'cannot set up'
+  end
+
+  # Waits for data, and returns it (may be empty)
+  def read
+    buffer = "\0".b * BUFFER_SIZE
+    length = "\0" * 4
+    if @read_file.call(@handle, buffer, BUFFER_SIZE, length, nil) == 0
+      raise IOError, 'disconnected'
+    end
+    buffer.byteslice(0, length.unpack('L')[0])
+  end
+
+  def close
+    @close_handle.call(@handle)
+  end
+end
+
 # Finds the serial port of the CDC interface 2 (the 3rd serial port) of R2P2
 module PortFinder
   def self.find
-    RUBY_PLATFORM.include?('darwin') ? find_macos(Dir.glob('/dev/cu.usbmodem*')) : find_linux('/sys/class/tty')
+    case RUBY_PLATFORM
+    when /darwin/ then find_macos(Dir.glob('/dev/cu.usbmodem*'))
+    when /mingw|mswin/ then find_windows
+    else find_linux('/sys/class/tty')
+    end
+  end
+
+  # The registry keeps the devices once connected, so only the COM ports in use now are chosen
+  def self.find_windows
+    require 'win32/registry'
+    root = Win32::Registry::HKEY_LOCAL_MACHINE
+    connected = []
+    root.open('HARDWARE\\DEVICEMAP\\SERIALCOMM') { |key| key.each_value { |_name, _type, data| connected << data } }
+    root.open('SYSTEM\\CurrentControlSet\\Enum\\USB') do |usb|
+      usb.each_key do |id, _time|
+        next if id !~ /\AVID_16C0&PID_40\h\h&MI_04\z/i
+        usb.open(id) do |device|
+          device.each_key do |instance, _time2|
+            name = device.open("#{instance}\\Device Parameters") { |key| key['PortName'] }
+            return name if connected.include?(name)
+          rescue Win32::Registry::Error
+            next
+          end
+        end
+      end
+    end
+    nil
+  rescue Win32::Registry::Error  # e.g. no COM port
+    nil
   end
 
   def self.find_linux(directory)
@@ -183,8 +377,9 @@ module PortFinder
 end
 
 class Bridge
-  def initialize(midi_out:, port: nil, show_messages: false)
+  def initialize(midi_out:, serial_port_class: UnixSerialPort, port: nil, show_messages: false)
     @midi_out = midi_out
+    @serial_port_class = serial_port_class
     @port = port
     @show_messages = show_messages
     @waiting = false
@@ -216,20 +411,16 @@ class Bridge
 
   def forward(path)
     received = false
-    # DTR is turned on by opening the port
-    File.open(path, File::RDWR | File::NOCTTY | File::NONBLOCK) do |serial|
-      serial.raw!
+    @serial_port_class.open(path) do |serial|
       @waiting = false
       puts "#{path} opened"
       parser = MidiStreamParser.new
       loop do
-        serial.wait_readable
-        bytes = serial.read_nonblock(4096, exception: false)
-        next if bytes == :wait_readable
-        raise EOFError, 'disconnected' if bytes.nil?
+        data = serial.read
+        next if data.empty?
         puts 'Receiving' if !received
         received = true
-        parser.parse(bytes.bytes).each do |message|
+        parser.parse(data.bytes).each do |message|
           puts message.map { |byte| format('%02X', byte) }.join(' ') if @show_messages && message[0] != 0xF8
           @midi_out.send_message(message)
         end
@@ -244,22 +435,31 @@ end
 if $PROGRAM_NAME == __FILE__
   $stdout.sync = true
   options = {}
+  midi_out_names = nil
   OptionParser.new do |parser|
     parser.on('--port PORT', 'serial port (found automatically by default)') { |value| options[:port] = value }
     parser.on('--show-messages', 'print the messages except for Clock') { options[:show_messages] = true }
+    parser.on('--midi-out NAMES', 'MIDI Out ports to try, separated by ; (Windows only)') { |value| midi_out_names = value }
   end.parse!
 
   begin
+    port_name = VIRTUAL_PORT_NAME
     case RUBY_PLATFORM
-    when /darwin/ then midi_out = CoreMidiOut.new(VIRTUAL_PORT_NAME)
-    when /linux/ then midi_out = AlsaMidiOut.new(VIRTUAL_PORT_NAME)
-    else abort 'For Windows, use start_usb_cdc_midi_bridge.bat'
+    when /darwin/
+      midi_out = CoreMidiOut.new(VIRTUAL_PORT_NAME)
+    when /mingw|mswin/
+      midi_out = WinMidiOut.new(midi_out_names || WinMidiOut::DEFAULT_NAMES)
+      puts "MIDI Out: #{midi_out.name}"
+      port_name = midi_out.name.sub('Loopback (A)', 'Loopback (B)')
+      options[:serial_port_class] = WindowsSerialPort
+    else
+      midi_out = AlsaMidiOut.new(VIRTUAL_PORT_NAME)
     end
   rescue Fiddle::DLError, RuntimeError => e
-    abort "Cannot create the virtual MIDI port: #{e.message}"
+    abort "Cannot open the MIDI port: #{e.message}"
   end
 
-  puts "Select '#{VIRTUAL_PORT_NAME}' in MIDI In of the synthesizer   (Ctrl+C to quit)"
+  puts "Select '#{port_name}' in MIDI In of the synthesizer   (Ctrl+C to quit)"
   bridge = Bridge.new(midi_out: midi_out, **options)
   begin
     bridge.run

@@ -89,7 +89,7 @@ PRMC-1 -> (USB CDC) -> bridge -> virtual MIDI port -> SPMS-1 Web, DAW, etc.
 
 ### Windows: Requirements
 
-- The bridge ("usb_cdc_midi_bridge.ps1") uses only Windows PowerShell, nothing to install
+- The bridge ("usb_cdc_midi_bridge.ps1", started by the ".bat" file) uses only Windows PowerShell, nothing to install
 - A virtual MIDI port, either of (the bridge uses the first one available):
     - "Default App Loopback (A)" and "(B)" of Windows MIDI Services, if available on your Windows 11 (not tested)
     - loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html (tested)
@@ -116,6 +116,14 @@ To always use loopMIDI, change the line in the ".bat" file to `set MIDI_OUT=loop
 - "Receiving" but no sound: Check the SW Switch, the Byte Switch, and the MIDI channel
     - Add `-ShowMessages` after the ".bat" file name in a command prompt to see the messages except for Clock
 - Hairless MIDI<->Serial Bridge v0.4 froze in our test when a MIDI Out port was selected
+
+### Windows: Ruby version of the bridge
+
+"usb_cdc_midi_bridge.rb" can be used instead of the ".bat" and ".ps1" files, if 64-bit Ruby (https://rubyinstaller.org/) is installed.
+Not tested with the actual hardware. No additional gems are needed, but a virtual MIDI port is needed as well.
+
+- Run `ruby usb_cdc_midi_bridge.rb` instead of the step 2 above (do not run both bridges at the same time)
+- Add `--midi-out loopMIDI` to always use loopMIDI, `--port COM17` to specify the COM port, or `--show-messages` to see the messages
 
 ### macOS and Linux
 
