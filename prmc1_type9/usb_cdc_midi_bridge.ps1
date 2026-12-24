@@ -126,7 +126,9 @@ if ($MidiOut -ne '') {
   }
 }
 if ($id -lt 0) {
-  Write-Host 'MIDI Out ports (give a part of the name to -MidiOut):'
+  if ($MidiOut -ne '') { Write-Host "MIDI Out '$MidiOut' is not found. If it is loopMIDI, start loopMIDI first" }
+  else { Write-Host 'No MIDI Out port is specified. Use start_usb_cdc_midi_bridge.bat, or -MidiOut' }
+  Write-Host 'MIDI Out ports:'
   $names | ForEach-Object { Write-Host "  $_" }
   exit 1
 }

@@ -79,21 +79,47 @@ Usage
     - Data is discarded when the host does not read it for a while (the sequencer never waits)
     - Set USB_CDC_MIDI_OUT to false to disable
 
-Playing SPMS-1 Web over USB (experimental, Windows)
----------------------------------------------------
+Using USB CDC MIDI Out on Windows (experimental)
+------------------------------------------------
 
-PRMC-1 -> (USB CDC) -> "usb_cdc_midi_bridge.ps1" -> loopMIDI -> SPMS-1 Web
+PRMC-1 does not appear as a USB MIDI device, so a bridge from the serial port to a virtual MIDI port is needed.
+With it, PRMC-1 can play software synthesizers such as SPMS-1 Web with only a USB cable.
 
-1. Start loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html and create a port
-2. Double-click "start_usb_cdc_midi_bridge.bat" (in the same folder as "usb_cdc_midi_bridge.ps1"), and then start PRMC-1
-    - The COM port of "PicoRuby CDC MIDI" is found automatically
-    - Edit MIDI_OUT in the file to use a MIDI Out port other than loopMIDI
-    - Options: `-Port COM17` to choose the COM port, `-ShowMessages` to print the messages except for Clock
-3. In SPMS-1 Web, select the loopMIDI port in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
-    - Do not select the loopMIDI port in "MIDI Out" (MIDI would loop)
+PRMC-1 -> (USB CDC) -> bridge ("usb_cdc_midi_bridge.ps1") -> virtual MIDI port -> SPMS-1 Web, DAW, etc.
 
-- The COM port can be opened by only one application at a time
-- Hairless MIDI<->Serial Bridge froze in our test when a MIDI Out port was selected, so the bridge above is used instead
+### Requirements
+
+- Windows (the bridge uses only Windows PowerShell, nothing to install)
+- A virtual MIDI port, either of:
+    - loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html (tested)
+    - "Default App Loopback (A)" and "(B)" of Windows MIDI Services, if available on your Windows 11 (not tested)
+- SPMS-1 Web (optional): "spms1_editor.html" of SPMS-1 (type-2) https://github.com/risgk/midi_synthesizer_spms1
+
+### Steps
+
+1. Start loopMIDI, and create a port (press "+") if there is none
+2. Double-click "start_usb_cdc_midi_bridge.bat" (not the ".ps1" file; keep both files in the same folder)
+    - The COM port of PRMC-1 is found automatically, and found again after the USB cable is reconnected
+3. Start PRMC-1. The bridge shows "Receiving"
+4. In SPMS-1 Web, select "loopMIDI Port" in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
+    - Do not select "loopMIDI Port" in "MIDI Out" (MIDI would loop)
+5. Turn on the Byte Switch bits and the SW Switch to play
+
+To use the loopback of Windows, change the line in the ".bat" file to `set MIDI_OUT=Default App Loopback (A)`,
+and select "Default App Loopback (B)" in "MIDI In".
+
+### Troubleshooting
+
+- The bridge lists the MIDI Out ports and quits: MIDI_OUT in the ".bat" file is not found. Start loopMIDI
+- "Waiting for PRMC-1": Check the USB cable and the firmware (R2P2 PICORUBY, not FEMTORUBY)
+- "... is not available": Close other applications using the COM port (e.g. a terminal). R2P2 Web Terminal should use "PicoRuby CDC"
+- "Receiving" but no sound: Check the SW Switch, the Byte Switch, and the MIDI channel
+    - Add `-ShowMessages` after the ".bat" file name in a command prompt to see the messages except for Clock
+- Hairless MIDI<->Serial Bridge v0.4 froze in our test when a MIDI Out port was selected
+
+### macOS and Linux
+
+- The bridge does not run. Other serial to MIDI bridges that turn DTR on may work (not tested)
 
 [MIDI Implementation Chart](./MIDI_Implementation_Chart.md)
 ----------------------------------------------------------
