@@ -3,6 +3,9 @@ PRMC-1 (type-9) Web
 
 PRMC-1 Web (experimental): an emulator of PRMC-1 (type-9) that runs in a Web browser
 
+PRMC-1 Web and Browser MIDI Link are for trying out and demos. For a steadier tempo and sound,
+use the devices (PRMC-1 and a synthesizer) with MIDI.
+
 - "prmc1_type9.rb" runs as it is on PicoRuby.wasm, with emulated hardware (knobs, switches, buttons, LEDs, MIDI IN, and MIDI OUT)
 - Open "prmc1_web.html" (in the parent folder) as a local file, or on a Web server (e.g. GitHub Pages)
     - No network is needed. These files must be in the same folder:
@@ -51,6 +54,7 @@ Limitations
 - System Exclusive messages are not received at MIDI In
 - USB CDC MIDI Out is not emulated
 - The timing depends on the Web browser. The tempo is kept while the page is hidden too, with a timer in a Web Worker
+    - Notes may be a little late while the Web browser is being operated
     - If the tempo is unstable, open the page in a separate window, and keep it visible
 
 
