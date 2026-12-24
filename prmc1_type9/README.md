@@ -79,23 +79,23 @@ Usage
     - Data is discarded when the host does not read it for a while (the sequencer never waits)
     - Set USB_CDC_MIDI_OUT to false to disable
 
-Using USB CDC MIDI Out on Windows (experimental)
-------------------------------------------------
+Using USB CDC MIDI Out (experimental)
+-------------------------------------
 
 PRMC-1 does not appear as a USB MIDI device, so a bridge from the serial port to a virtual MIDI port is needed.
 With it, PRMC-1 can play software synthesizers such as SPMS-1 Web with only a USB cable.
 
-PRMC-1 -> (USB CDC) -> bridge ("usb_cdc_midi_bridge.ps1") -> virtual MIDI port -> SPMS-1 Web, DAW, etc.
+PRMC-1 -> (USB CDC) -> bridge -> virtual MIDI port -> SPMS-1 Web, DAW, etc.
 
-### Requirements
+### Windows: Requirements
 
-- Windows (the bridge uses only Windows PowerShell, nothing to install)
+- The bridge ("usb_cdc_midi_bridge.ps1") uses only Windows PowerShell, nothing to install
 - A virtual MIDI port, either of (the bridge uses the first one available):
     - "Default App Loopback (A)" and "(B)" of Windows MIDI Services, if available on your Windows 11 (not tested)
     - loopMIDI https://www.tobias-erichsen.de/software/loopmidi.html (tested)
 - SPMS-1 Web (optional): "spms1_editor.html" of SPMS-1 (type-2) https://github.com/risgk/midi_synthesizer_spms1
 
-### Steps
+### Windows: Steps
 
 1. If the loopback of Windows is not available, start loopMIDI, and create a port (press "+") if there is none
 2. Double-click "start_usb_cdc_midi_bridge.bat" (not the ".ps1" file; keep both files in the same folder)
@@ -108,7 +108,7 @@ PRMC-1 -> (USB CDC) -> bridge ("usb_cdc_midi_bridge.ps1") -> virtual MIDI port -
 
 To always use loopMIDI, change the line in the ".bat" file to `set MIDI_OUT=loopMIDI`.
 
-### Troubleshooting
+### Windows: Troubleshooting
 
 - The bridge lists the MIDI Out ports and quits: No port of MIDI_OUT in the ".bat" file is available. Start loopMIDI
 - "Waiting for PRMC-1": Check the USB cable and the firmware (R2P2 PICORUBY, not FEMTORUBY)
@@ -119,7 +119,15 @@ To always use loopMIDI, change the line in the ".bat" file to `set MIDI_OUT=loop
 
 ### macOS and Linux
 
-- The bridge does not run. Other serial to MIDI bridges that turn DTR on may work (not tested)
+Not tested with the actual hardware. The bridge ("usb_cdc_midi_bridge.py") makes a virtual MIDI port by itself.
+
+1. Install Python 3, and the requirements (in a virtual environment, if needed): `pip install pyserial python-rtmidi`
+    - python-rtmidi may be built from the source: a C++ compiler and, on Linux, the ALSA headers (e.g. "libasound2-dev") are needed
+    - On Linux, the user needs the permission to use the serial port (e.g. the "dialout" group)
+2. Run `python3 usb_cdc_midi_bridge.py`, and then start PRMC-1. The bridge shows "Receiving"
+    - If the serial port is not found, add `--port` and the 3rd serial port of PRMC-1 (e.g. `--port /dev/ttyACM2`)
+    - Add `--show-messages` to see the messages except for Clock
+3. In SPMS-1 Web, select "PRMC-1 USB CDC MIDI" in "MIDI In", and "SPMS-1 Web (Built-in)" in "MIDI Out"
 
 [MIDI Implementation Chart](./MIDI_Implementation_Chart.md)
 ----------------------------------------------------------
@@ -132,7 +140,7 @@ Known Issues
 Change History
 --------------
 
-- Version 0.4.0 (2026-12-24): Send the same data as MIDI OUT also to USB CDC MIDI of R2P2 (experimental); Add a bridge to a MIDI Out port for Windows
+- Version 0.4.0 (2026-12-24): Send the same data as MIDI OUT also to USB CDC MIDI of R2P2 (experimental); Add bridges to a MIDI port for Windows, macOS, and Linux
 - Version 0.3.1 (2026-11-15): Fix the sequencer advancing by up to about 1 second at once when the BPM Knob is turned after the MIDI clock was received
 - Version 0.3.0 (2026-10-14): Fix the previous note not being stopped (or an error) when GATE_TIME is 6; Change root degree changes to be applied at the next step like other parameters; Refactor the code
 - Version 0.2.0 (2026-10-06): Send messages received at MIDI IN to MIDI OUT (MIDI Thru with merge)
