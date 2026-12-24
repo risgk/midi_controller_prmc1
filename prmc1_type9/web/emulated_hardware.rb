@@ -32,6 +32,8 @@ class GPIO
 end
 
 class UART
+  @@received = []
+
   def initialize(**_options)
   end
 
@@ -40,9 +42,15 @@ class UART
     data.bytesize
   end
 
-  # MIDI IN is not emulated
+  # Returns one byte, or nil if there is none ("prmc1_type9.rb" reads byte by byte)
   def read(_length)
-    nil
+    @@received.shift&.chr
+  end
+
+  # Takes the bytes received by the Web browser
+  def self.receive
+    data = HARDWARE.receiveMidi.to_s
+    data.split(',').each { |byte| @@received << byte.to_i } if data != ''
   end
 end
 
@@ -60,7 +68,11 @@ class I2C
 
   def read(address, _length)
     # The Byte Switch is read once in the main loop, so the Web browser gets the time to work here
-    sleep_ms 1 if address == BYTE_SWITCH_ADDR
+    if address == BYTE_SWITCH_ADDR
+      sleep_ms 1
+      UART.receive
+    end
+
     HARDWARE.readRegister(address, @register).to_i.chr
   end
 end

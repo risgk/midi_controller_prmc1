@@ -149,6 +149,7 @@ An emulator of PRMC-1 that runs "prmc1_type9.rb" in a Web browser, with no hardw
       in "spms1_editor.html" of SPMS-1 (type-2) v0.16.0 or later, select "Browser MIDI Link" in "MIDI In",
       and "SPMS-1 Web (Built-in)" in "MIDI Out"
     - Open the two pages in separate windows, and keep both visible
+    - MIDI In (Clock, Start/Stop, and MIDI Thru) is also available
 
 See [PRMC-1 (type-9) Web](./web/README.md) for details.
 
@@ -176,4 +177,4 @@ License
 MIDI Controller PRMC-1 (type-9) by ISGK Instruments (Ryo Ishigaki) is marked with CC0 1.0.
 To view a copy of this license, visit https://creativecommons.org/publicdomain/zero/1.0/
 
-"prmc1_web_picoruby.js" contains PicoRuby and mruby (MIT License). See "web/licenses".
+"prmc1_web_picoruby.js" contains PicoRuby, mruby, and other software under their own licenses. See "web/licenses".

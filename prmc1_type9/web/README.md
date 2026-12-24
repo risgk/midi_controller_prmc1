@@ -3,12 +3,13 @@ PRMC-1 (type-9) Web
 
 PRMC-1 Web (experimental): an emulator of PRMC-1 (type-9) that runs in a Web browser
 
-- "prmc1_type9.rb" runs as it is on PicoRuby.wasm, with emulated hardware (knobs, switches, buttons, LEDs, and MIDI OUT)
+- "prmc1_type9.rb" runs as it is on PicoRuby.wasm, with emulated hardware (knobs, switches, buttons, LEDs, MIDI IN, and MIDI OUT)
 - Open "prmc1_web.html" (in the parent folder) as a local file, or on a Web server (e.g. GitHub Pages)
     - No network is needed. These files must be in the same folder:
         - "prmc1_web.html": the page, with "prmc1_type9.rb" embedded
         - "prmc1_web_picoruby.js": PicoRuby.wasm 4.0.5 https://github.com/picoruby/picoruby in one file
-    - The licenses of PicoRuby and mruby (in PicoRuby.wasm) are in "licenses"
+    - PicoRuby.wasm contains PicoRuby, mruby, Prism, Mbed TLS, SQLite, etc. Their licenses are in "licenses",
+      at the beginning of "prmc1_web_picoruby.js", and in "Licenses" at the bottom of the page
 
 
 How to Use
@@ -23,15 +24,20 @@ How to Use
     - To play another software synthesizer on the same computer, use a virtual MIDI port:
       loopMIDI (Windows), IAC Driver (macOS), etc. Select the same port in MIDI In of the synthesizer
     - The bridges for USB CDC MIDI Out are not needed
-3. Turn the Power on
+3. Select a MIDI In port if necessary, for Clock, Start/Stop, and MIDI Thru (as MIDI IN of PRMC-1)
+    - MIDI In is not used if the messages of MIDI Out come back to it (e.g. the same loopMIDI port), to avoid an endless loop
+        - To check it, All Notes Off of the MIDI channel 16 is sent to MIDI Out when the ports are selected
+    - "Browser MIDI Link" is only for MIDI Out
+4. Turn the Power on
     - As PRMC-1, hold the blue (Z key) or red (X key) button at the startup to change Start/Stop or the MIDI Channel
-4. Set the SW Switch to "1: Start" to play
+5. Set the SW Switch to "1: Start" to play
 
 
 Limitations
 -----------
 
-- MIDI IN (Clock, Start/Stop, and MIDI Thru) and USB CDC MIDI Out are not emulated
+- System Exclusive messages are not received at MIDI In
+- USB CDC MIDI Out is not emulated
 - The timing depends on the Web browser. The tempo gets unstable while the page is hidden
     - To use it with another Web page, open them in separate windows, and keep both visible
 
@@ -51,4 +57,5 @@ Build
 - `ruby build.rb` (CRuby) generates "../prmc1_web.html" from "template.html", "emulated_hardware.rb", and "../prmc1_type9.rb"
     - Build again after "../prmc1_type9.rb" or the version is changed
 - `ruby build_picoruby.rb DIRECTORY` generates "../prmc1_web_picoruby.js" (only when the version of PicoRuby.wasm is changed)
+    - Check the software in PicoRuby.wasm, and update "licenses.rb" and "licenses"
 - The development version ("prmc1_web_dev.html") is the same file with another name
