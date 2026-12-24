@@ -92,6 +92,10 @@ class CoreMidiOut
     @received.call(@source, [1, 0, message.length].pack('LQS') + message.pack('C*'))
   end
 
+  def close
+    # The virtual MIDI port is removed when the process ends
+  end
+
   private
 
   def check(name, status)
@@ -128,6 +132,10 @@ class AlsaMidiOut
 
   def send_message(message)
     encode(message) { |event| @output.call(@sequencer, event) }
+  end
+
+  def close
+    # The virtual MIDI port is removed when the process ends
   end
 
   private
@@ -176,6 +184,8 @@ class WinMidiOut
     @prepare, @long, @unprepare = %w[midiOutPrepareHeader midiOutLongMsg midiOutUnprepareHeader].map do |name|
       Native.function(winmm, name, [Native::PTR, Native::PTR, Native::INT], Native::INT)
     end
+    @reset = Native.function(winmm, 'midiOutReset', [Native::PTR], Native::INT)
+    @close = Native.function(winmm, 'midiOutClose', [Native::PTR], Native::INT)
     @errors = 0
     open_first(names)
   end
@@ -185,6 +195,11 @@ class WinMidiOut
     return if result == 0
     @errors += 1
     puts "MIDI Out error #{result} (#{@errors} times)" if @errors <= 10 || @errors % 1000 == 0
+  end
+
+  def close
+    @reset.call(@handle)
+    @close.call(@handle)
   end
 
   # The unused bytes must be 0
@@ -467,5 +482,7 @@ if $PROGRAM_NAME == __FILE__
     # quit
   ensure
     bridge.stop_all_notes
+    midi_out.close
+    puts 'The bridge is stopped'
   end
 end
