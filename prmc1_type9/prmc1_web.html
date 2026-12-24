@@ -1098,16 +1098,16 @@ end
   let savedName = '';
   try { savedName = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { /* not available */ }
 
-  // Web App Link: sends the messages to another page of the same browser (e.g. SPMS-1 (type-2) Editor),
+  // Browser MIDI Link: sends the messages to another page of the same browser (e.g. SPMS-1 (type-2) Editor),
   // each as { data: [bytes] } on a BroadcastChannel. The pages must be of the same site, or both local files
-  const webAppLink = window.BroadcastChannel ? {
-    id: 'web-app-link', name: 'Web App Link', state: 'connected', channel: new BroadcastChannel('web-app-link-midi'),
+  const browserMidiLink = window.BroadcastChannel ? {
+    id: 'browser-midi-link', name: 'Browser MIDI Link', state: 'connected', channel: new BroadcastChannel('browser-midi-link'),
     send(bytes) { this.channel.postMessage({ data: bytes }); },
   } : null;
 
   function outputPorts() {
     const ports = midiAccess ? [...midiAccess.outputs.values()] : [];
-    if (webAppLink) ports.push(webAppLink);
+    if (browserMidiLink) ports.push(browserMidiLink);
     return ports;
   }
   function listOutputs() {
@@ -1134,9 +1134,9 @@ end
       midiAccess = access;
       midiAccess.addEventListener('statechange', listOutputs);
       listOutputs();
-    }, () => showStatus('MIDI devices are not allowed: only Web App Link can be used', true));
+    }, () => showStatus('MIDI devices are not allowed: only Browser MIDI Link can be used', true));
   } else {
-    showStatus('Web MIDI is not available: only Web App Link can be used', true);
+    showStatus('Web MIDI is not available: only Browser MIDI Link can be used', true);
   }
 
   // Power (the script reads the Dual Button at the startup, as PRMC-1 does)
