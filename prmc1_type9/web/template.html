@@ -82,10 +82,9 @@
 <script type="text/ruby">
 @RUBY@
 </script>
-<script src="https://risgk.github.io/midi-synthesizer-spms-1/spms1_type2/spms1_web_synth.js"></script>
+<script src="spms1_web_synth.js"></script>
 <script>
 (function() {
-  const PICORUBY_URL = 'https://cdn.jsdelivr.net/npm/@picoruby/wasm-wasi@4.0.5/dist/init.iife.js';
   const ANGLE8 = 0x43, BYTE_SWITCH = 0x46, BLUE_PIN = 18, RED_PIN = 19;
   const LOG_LINES = 6;
   const $ = id => document.getElementById(id);
@@ -260,8 +259,8 @@
     $('status').textContent = 'Loading PicoRuby.wasm...';
     if (output && output.isSpms1WebSynth) window.Spms1WebSynth.prepare();
     const script = document.createElement('script');
-    script.src = PICORUBY_URL;
-    script.onerror = () => { $('status').textContent = 'PicoRuby.wasm cannot be loaded. Check the network'; };
+    script.src = 'prmc1_web_picoruby.js';
+    script.onerror = () => { $('status').textContent = '"prmc1_web_picoruby.js" is not found in the same folder'; };
     document.body.appendChild(script);
   });
   window.addEventListener('pagehide', stopNotes);
