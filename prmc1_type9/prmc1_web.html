@@ -1416,11 +1416,12 @@ end
 
   const degree = value => ((value >> 2) % 16 + 1) + (value >= 64 ? ' Alt' : '');
   const pattern = value => String((value >> 2) + 1);
+  const patternHint = value => (value >> 2 & 8 ? 'Pentatonic' : 'Diatonic') + (value >= 64 ? ' 16th' : ' 8th');
   const signed = value => (value > 64 ? '+' : '') + (value - 64);
   const knobSettings = [
     ['Step 1 Root', 'Degree', 10, degree], ['Step 2 Root', 'Degree', 22, degree],
     ['Step 3 Root', 'Degree', 6, degree], ['Step 4 Root', 'Degree', 18, degree],
-    ['Arpeggio', 'Pattern', 2, pattern], ['Cutoff', 'CC#74', 64, signed],
+    ['Arpeggio', patternHint, 2, pattern], ['Cutoff', 'CC#74', 64, signed],
     ['Resonance', 'CC#71', 64, signed],
     ['BPM', 'Tempo', 64, value => String(Math.min(240, Math.max(30, value * 2 - 8)))],
   ];
@@ -1501,7 +1502,7 @@ end
     element.innerHTML = '<div class="led"></div><div class="dial" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="127"><span></span></div><div></div>';
     const [led, dial, label] = element.children;
     label.textContent = name;
-    label.append(Object.assign(document.createElement('small'), { textContent: hint }));
+    const hintLabel = label.appendChild(document.createElement('small'));
     dial.setAttribute('aria-label', name);
     knobLeds.push(led);
     const set = value => {
@@ -1509,7 +1510,8 @@ end
       dial.style.setProperty('--angle', knobs[index] / 127 * 270 + 'deg');
       dial.firstChild.textContent = format(knobs[index]);
       dial.setAttribute('aria-valuenow', knobs[index]);
-      dial.setAttribute('aria-valuetext', format(knobs[index]));
+      hintLabel.textContent = typeof hint === 'function' ? hint(knobs[index]) : hint;
+      dial.setAttribute('aria-valuetext', format(knobs[index]) + (typeof hint === 'function' ? ' ' + hintLabel.textContent : ''));
     };
     let startY = 0, startValue = 0;
     dial.addEventListener('pointerdown', e => { dial.setPointerCapture(e.pointerId); startY = e.clientY; startValue = knobs[index]; });
