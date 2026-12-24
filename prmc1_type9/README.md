@@ -75,7 +75,9 @@ Usage
     - A System Exclusive message is terminated (EOX is sent) if no data is received for 100 ms
 - USB CDC MIDI Out (experimental): The same data as MIDI OUT (including MIDI Thru) is sent to the USB serial port "PicoRuby CDC MIDI"
     - This is a raw MIDI byte stream over a serial port (the 3rd CDC interface, MI_04 on Windows), not a USB MIDI device
-    - Data is discarded while the port is not opened, or when the host does not read it for a while (the sequencer never waits)
+    - Data is discarded when the host does not read it for a while (the sequencer never waits)
+    - Old data (up to about 1.3 KB) may be received at once just after the port is opened
+        - Set USB_CDC_MIDI_CHECK_DTR to true to send only while DTR is on (the host software must turn DTR on)
     - Set USB_CDC_MIDI_OUT to false to disable
 
 [MIDI Implementation Chart](./MIDI_Implementation_Chart.md)

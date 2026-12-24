@@ -13,6 +13,7 @@ NOTE_OFF_VELOCITY = 64
 LED_ON_VALUE = 1
 FOR_SAM2695 = true
 USB_CDC_MIDI_OUT = true  # sends the same data as MIDI OUT to the USB serial port "PicoRuby CDC MIDI"
+USB_CDC_MIDI_CHECK_DTR = false  # true: sends only while DTR is on (some host software such as Hairless does not turn it on)
 
 # Retries I2C transfers until they succeed (IOError such as timeout may occur)
 # The sequencer is processed before each transfer (not before each retry) to keep its timing
@@ -137,11 +138,12 @@ end
 class UsbCdcMidiOut
   MAX_PENDING_BYTES = 256
 
-  def initialize
+  def initialize(check_dtr:)
+    @check_dtr = check_dtr
     @pending = ""
   end
 
-  # Data is discarded while the port is not opened by the host
+  # If check_dtr is true, data is discarded while DTR is off (the port is regarded as not opened by the host)
   # While the host is not reading, data is kept up to MAX_PENDING_BYTES, and then discarded in units of write
   def write(data)
     return if !flush
@@ -154,9 +156,9 @@ class UsbCdcMidiOut
     end
   end
 
-  # Returns false if the port is not opened by the host
+  # Returns false if data must not be sent because DTR is off
   def flush
-    if !USB::CDC._midi_connected?
+    if @check_dtr && !USB::CDC._midi_connected?
       @pending = "" if @pending.bytesize > 0
       return false
     end
@@ -650,7 +652,7 @@ end
 # setup
 dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
 uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
-usb_out = USB_CDC_MIDI_OUT ? UsbCdcMidiOut.new : nil
+usb_out = USB_CDC_MIDI_OUT ? UsbCdcMidiOut.new(check_dtr: USB_CDC_MIDI_CHECK_DTR) : nil
 midi = Midi.new(uart: uart1, usb_out: usb_out)
 current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
 current_inputs[9] = dual_button.get_blue_button_input
