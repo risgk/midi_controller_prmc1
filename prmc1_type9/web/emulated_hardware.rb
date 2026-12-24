@@ -71,9 +71,43 @@ class I2C
     if address == BYTE_SWITCH_ADDR
       sleep_ms 1
       UART.receive
+      ChordMonitor.update
     end
 
     HARDWARE.readRegister(address, @register).to_i.chr
+  end
+end
+
+# Shows the notes of the current step (for the chord name), from the values in Prmc1Core of "prmc1_type9.rb"
+module ChordMonitor
+  @step_status_bits = 0
+
+  def self.update
+    if @core.nil?
+      ObjectSpace.each_object(Prmc1Core) { |core| @core = core }
+      return if @core.nil?
+    end
+
+    # changed at the beginning of each step, and 0 while the sequencer is stopped
+    return if @core.step_status_bits == @step_status_bits
+    @step_status_bits = @core.step_status_bits
+    HARDWARE.showChord(@step_status_bits == 0 ? '' : notes.join(','), value(:@transpose))
+  end
+
+  def self.value(name)
+    @core.instance_variable_get(name)
+  end
+
+  def self.notes
+    step = value(:@step)
+    root = value(:@root_degrees)[step]
+    intervals = value(value(:@alternative_patterns)[step] ? :@alternative_arpeggio_intervals : :@arpeggio_intervals)
+    scale = Prmc1Core::SCALE_NOTES
+    if value(:@scale_is_pentatonic)
+      scale = Prmc1Core::SCALE_NOTES_PENTATONIC
+      root = Prmc1Core::PENTATONIC_ROOT_DEGREES[root]
+    end
+    intervals.uniq.map { |interval| scale[root + interval - 1] + value(:@transpose) }
   end
 end
 
