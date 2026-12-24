@@ -29,8 +29,20 @@ How to Use
         - To check it, All Notes Off of the MIDI channel 16 is sent to MIDI Out when the ports are selected
     - "Browser MIDI Link" is only for MIDI Out
 4. Turn the Power on
-    - As PRMC-1, hold the blue (Z key) or red (X key) button at the startup to change Start/Stop or the MIDI Channel
+    - As PRMC-1, hold the blue (Z key) or red (X key) button while turning it on to change Start/Stop or the MIDI Channel
 5. Set the SW Switch to "1: Start" to play
+
+
+Features not in PRMC-1
+----------------------
+
+- The positions of the knobs and the Byte Switch are kept in the Web browser. "Reset Knobs and Byte Switch" puts the initial ones back
+    - The transpose is 0 every time the power is turned on, as PRMC-1
+- The MIDI Channel and Send and Receive Start/Stop (On or Off) are shown below the MIDI ports
+    - Before the power is turned on, those for the buttons held now are shown
+- "Clock" shows "External" while PRMC-1 is synced to the clock received at MIDI In
+    - The BPM Knob is not used then. Turn it to go back to the internal clock, after the external clock is stopped
+- "Now Playing" shows the chord of the step (some chords have no 5th), and the note on the MIDI Channel of PRMC-1
 
 
 Limitations
