@@ -78,6 +78,7 @@ Usage
     - Data is sent only while the port is opened with DTR on (the host software must turn DTR on)
     - Data is discarded when the host does not read it for a while (the sequencer never waits)
     - Set USB_CDC_MIDI_OUT to false to disable
+    - Not available in FemtoRuby (R2P2 FEMTORUBY), where the rest of PRMC-1 is intended to work the same (not tested on the device yet)
 
 Using USB CDC MIDI Out (experimental)
 -------------------------------------
@@ -169,6 +170,8 @@ Known Issues
 Change History
 --------------
 
+- Unreleased
+    - Make "prmc1_type9.rb" run on FemtoRuby too, without USB CDC MIDI Out (not tested on the device yet)
 - Version 0.4.0 (2026-12-25)
     - Add USB CDC MIDI Out (experimental): the same data as MIDI OUT, including MIDI Thru, is sent to USB CDC MIDI of R2P2
         - Add bridges to a MIDI port: PowerShell version for Windows, and Ruby version for Windows, macOS, and Linux

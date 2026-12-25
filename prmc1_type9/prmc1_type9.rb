@@ -1,6 +1,13 @@
 require 'i2c'
 require 'uart'
-require 'usb/cdc/midi'
+
+# only in PicoRuby (FemtoRuby has no USB CDC MIDI)
+begin
+  require 'usb/cdc/midi'
+  usb_cdc_midi_available = true
+rescue LoadError
+  usb_cdc_midi_available = false
+end
 
 # options
 MIDI_CHANNEL = 1
@@ -12,7 +19,7 @@ NOTE_ON_VELOCITY = 100
 NOTE_OFF_VELOCITY = 64
 LED_ON_VALUE = 1
 FOR_SAM2695 = true
-USB_CDC_MIDI_OUT = true  # sends the same data as MIDI OUT to the USB serial port "PicoRuby CDC MIDI"
+USB_CDC_MIDI_OUT = true  # sends the same data as MIDI OUT to the USB serial port "PicoRuby CDC MIDI" (PicoRuby only)
 
 # Retries I2C transfers until they succeed (IOError such as timeout may occur)
 # The sequencer is processed before each transfer (not before each retry) to keep its timing
@@ -650,7 +657,7 @@ end
 # setup
 dual_button = M5UnitDualButton.new(gpio_blue_button: 18, gpio_red_button: 19)
 uart1 = UART.new(unit: :RP2040_UART1, txd_pin: 4, rxd_pin: 5, baudrate: 31_250)
-usb_out = USB_CDC_MIDI_OUT ? UsbCdcMidiOut.new : nil
+usb_out = (USB_CDC_MIDI_OUT && usb_cdc_midi_available) ? UsbCdcMidiOut.new : nil
 midi = Midi.new(uart: uart1, usb_out: usb_out)
 current_inputs = [nil, nil, nil, nil, nil, nil, nil, nil, 0, 0, 0, 0]
 current_inputs[9] = dual_button.get_blue_button_input
