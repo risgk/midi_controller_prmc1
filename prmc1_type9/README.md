@@ -8,7 +8,8 @@ MIDI Controller made with PicoRuby/R2P2 by ISGK Instruments (Ryo Ishigaki)
 Required Software
 -----------------
 
-- R2P2 PICORUBY 4.0.4 PICO2_W https://github.com/picoruby/picoruby/releases/tag/4.0.4
+- R2P2 PICORUBY 4.1.0 PICO2_W https://github.com/picoruby/picoruby/releases/tag/4.1.0
+    - PRMC-1 is developed for PicoRuby. FemtoRuby (R2P2 FEMTORUBY) is supported on a best-effort basis, without USB CDC MIDI Out
 - R2P2 Web Terminal https://picoruby.org/terminal
 
 Required Hardware
@@ -78,7 +79,7 @@ Usage
     - Data is sent only while the port is opened with DTR on (the host software must turn DTR on)
     - Data is discarded when the host does not read it for a while (the sequencer never waits)
     - Set USB_CDC_MIDI_OUT to false to disable
-    - Not available in FemtoRuby (R2P2 FEMTORUBY), where the rest of PRMC-1 is intended to work the same (not tested on the device yet)
+    - Not available in FemtoRuby
 
 Using USB CDC MIDI Out (experimental)
 -------------------------------------
@@ -171,7 +172,8 @@ Change History
 --------------
 
 - Unreleased
-    - Make "prmc1_type9.rb" run on FemtoRuby too, without USB CDC MIDI Out (not tested on the device yet)
+    - Update R2P2 to 4.1.0, and PicoRuby.wasm of PRMC-1 Web to 4.1.0
+    - Support FemtoRuby on a best-effort basis, without USB CDC MIDI Out
 - Version 0.4.0 (2026-12-25)
     - Add USB CDC MIDI Out (experimental): the same data as MIDI OUT, including MIDI Thru, is sent to USB CDC MIDI of R2P2
         - Add bridges to a MIDI port: PowerShell version for Windows, and Ruby version for Windows, macOS, and Linux
