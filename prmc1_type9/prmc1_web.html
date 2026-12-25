@@ -1751,7 +1751,7 @@ end
     for (const id in STORAGE_KEYS) savedNames[id] = localStorage.getItem(STORAGE_KEYS[id]) || '';
   } catch (e) { /* not available */ }
 
-  // Browser MIDI Link: sends the messages to another page of the same browser (e.g. SPMS-1 (type-2) Editor),
+  // Browser MIDI Link: sends the messages to another page of the same browser (e.g. SPMS-1 Editor),
   // each as { data: [bytes] } on a BroadcastChannel. The pages must be of the same site, or both local files
   // It is not in MIDI In: with no ID of the sender, two PRMC-1 Web would send the messages back to each other
   const browserMidiLink = window.BroadcastChannel ? {
