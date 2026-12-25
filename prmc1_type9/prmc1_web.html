@@ -1470,12 +1470,6 @@ end
   const LOG_LINES = 6;
   const $ = id => document.getElementById(id);
 
-  // The development version is the same file with another name ("prmc1_web_dev.html")
-  if (location.pathname.endsWith('_dev.html')) {
-    document.title += ' (dev)';
-    document.querySelector('h1').textContent += ' (dev)';
-  }
-
   const degree = value => ((value >> 2) % 16 + 1) + (value >= 64 ? ' Alt' : '');
   const pattern = value => String((value >> 2) + 1);
   // The scale and the note length, shown under the pattern number in the knob
