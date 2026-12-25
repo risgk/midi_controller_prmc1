@@ -1,7 +1,7 @@
 MIDI Controller PRMC-1 (type-9)
 ===============================
 
-**Version 0.4.0 (2026-12-24)**
+**Version 0.4.0 (2026-12-25)**
 
 MIDI Controller made with PicoRuby/R2P2 by ISGK Instruments (Ryo Ishigaki)
 
@@ -169,7 +169,7 @@ Known Issues
 Change History
 --------------
 
-- Version 0.4.0 (2026-12-24)
+- Version 0.4.0 (2026-12-25)
     - Add USB CDC MIDI Out (experimental): the same data as MIDI OUT, including MIDI Thru, is sent to USB CDC MIDI of R2P2
         - Add bridges to a MIDI port: PowerShell version for Windows, and Ruby version for Windows, macOS, and Linux
     - Add PRMC-1 Web (experimental), an emulator that runs "prmc1_type9.rb" in a Web browser
