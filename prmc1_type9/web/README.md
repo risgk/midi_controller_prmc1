@@ -1,7 +1,7 @@
 PRMC-1 (type-9) Web
 ===================
 
-PRMC-1 Web (experimental): an emulator of PRMC-1 (type-9) that runs in a Web browser
+PRMC-1 Web: an emulator of PRMC-1 (type-9) that runs in a Web browser
 
 As it is an emulator, the timing depends on the Web browser. For a steadier tempo and sound,
 use the devices (PRMC-1 and a synthesizer) with MIDI.
