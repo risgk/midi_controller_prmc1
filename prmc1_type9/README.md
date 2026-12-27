@@ -174,6 +174,7 @@ Change History
 - Unreleased
     - Update R2P2 to 4.1.0, and PicoRuby.wasm of PRMC-1 Web to 4.1.0
     - Support FemtoRuby on a best-effort basis, without USB CDC MIDI Out
+    - Change GATE_TIME to 5 (from 3)
 - Version 0.4.0 (2026-12-25)
     - Add USB CDC MIDI Out (experimental): the same data as MIDI OUT, including MIDI Thru, is sent to USB CDC MIDI of R2P2
         - Add bridges to a MIDI port: PowerShell version for Windows, and Ruby version for Windows, macOS, and Linux
