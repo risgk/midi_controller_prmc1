@@ -16,8 +16,9 @@ Installation
 ------------
 
 1. Write the UF2 file of R2P2 to Raspberry Pi Pico 2
-2. In R2P2 Web Terminal, upload "prmc1_type9.rb", choosing "Compile": it is compiled in the Web browser, and put on the Pico 2 as "/home/app.mrb"
-    - Without "Compile", it is compiled on the Pico 2, which fails with "Out of memory (NoMemoryError)" on R2P2 PICORUBY 4.1.0
+2. In "File Editor (PicoModem)" of R2P2 Web Terminal, open "prmc1_type9.rb" with "Open local file", select "Compile" (the path changes to "/home/app.mrb"), and click "Upload"
+    - It is compiled in the Web browser, and only the compiled one is put on the Pico 2
+    - With "Plain", it is compiled on the Pico 2, which fails with "Out of memory (NoMemoryError)" on R2P2 PICORUBY 4.1.0
 3. Turn the power off and on. PRMC-1 starts automatically
 
 After "prmc1_type9.rb" is modified (e.g. the constants at the top), do the steps 2 and 3 again.
