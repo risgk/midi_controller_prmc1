@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # Generates "../prmc1_web_picoruby.js" (PicoRuby.wasm in one file, which works without a network and with "file://")
 # Usage: ruby build_picoruby.rb DIRECTORY (CRuby)
-#   DIRECTORY: extracted package of @picoruby/wasm-wasi (`npm pack @picoruby/wasm-wasi@4.0.5`)
+#   DIRECTORY: extracted package of @picoruby/wasm-wasi (`npm pack @picoruby/wasm-wasi@4.1.0`)
 require 'json'
 require_relative 'licenses'
 
@@ -15,7 +15,8 @@ init = File.read("#{directory}/dist/init.iife.js", encoding: 'UTF-8')
   "await import(baseURL + 'picoruby.js')" => "await import('data:text/javascript;base64,' + PICORUBY_JS)",
   'await createModule()' => "await createModule({ locateFile: () => 'data:application/wasm;base64,' + PICORUBY_WASM })",
   # Web browsers slow down the timers of hidden pages, but not those of Web Workers
-  'setTimeout(run, delay);' => 'wake(run, delay);'
+  'timerId = setTimeout(run, IDLE_DELAY);' => 'timerId = setTimer(run, IDLE_DELAY);',
+  'clearTimeout(timerId);' => 'clearTimer(timerId);'
 }.each do |from, to|
   abort "Not supported version: #{version}" if init.scan(from).length != 1
   init = init.sub(from) { to }
@@ -29,19 +30,33 @@ File.binwrite(File.expand_path('../prmc1_web_picoruby.js', __dir__), <<~JS)
   {
   const PICORUBY_JS = '#{base64.call('picoruby.js')}';
   const PICORUBY_WASM = '#{base64.call('picoruby.wasm')}';
-  // The timer runs in a Web Worker, so that PicoRuby keeps running while the page is hidden
-  const wake = (() => {
+  // The idle timer runs in a Web Worker, so that PicoRuby keeps running while the page is hidden
+  const [setTimer, clearTimer] = (() => {
     try {
-      const source = 'onmessage = event => setTimeout(postMessage, event.data, 0)';
+      const source = 'onmessage = event => setTimeout(postMessage, event.data.delay, event.data.id)';
       const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
-      // 4 ms: the same as the shortest delay of repeated setTimeout
-      return (callback, delay) => {
-        worker.onmessage = callback;
-        worker.postMessage(Math.max(delay, 4));
+      let id = 0;
+      let callback = null;
+      // Only the last timer is alive, and the messages of the others are ignored
+      worker.onmessage = event => {
+        if (event.data !== id || callback === null) return;
+        const run = callback;
+        callback = null;
+        run();
       };
+      return [
+        (newCallback, delay) => {
+          callback = newCallback;
+          worker.postMessage({ id: ++id, delay });
+          return id;
+        },
+        clearedId => {
+          if (clearedId === id) callback = null;
+        }
+      ];
     } catch (error) {
       console.warn('Web Worker is not available:', error);
-      return setTimeout;
+      return [setTimeout.bind(window), clearTimeout.bind(window)];
     }
   })();
   #{init.strip}

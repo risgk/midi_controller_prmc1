@@ -1,16 +1,16 @@
 PRMC-1 (type-9) Web
 ===================
 
-PRMC-1 Web (experimental): an emulator of PRMC-1 (type-9) that runs in a Web browser
+PRMC-1 Web: an emulator of PRMC-1 (type-9) that runs in a Web browser
 
-PRMC-1 Web and Browser MIDI Link are for trying out and demos. For a steadier tempo and sound,
+As it is an emulator, the timing depends on the Web browser. For a steadier tempo and sound,
 use the devices (PRMC-1 and a synthesizer) with MIDI.
 
 - "prmc1_type9.rb" runs as it is on PicoRuby.wasm, with emulated hardware (knobs, switches, buttons, LEDs, MIDI IN, and MIDI OUT)
 - Open "prmc1_web.html" (in the parent folder) as a local file, or on a Web server (e.g. GitHub Pages)
     - No network is needed. These files must be in the same folder:
         - "prmc1_web.html": the page, with "prmc1_type9.rb" embedded
-        - "prmc1_web_picoruby.js": PicoRuby.wasm 4.0.5 https://github.com/picoruby/picoruby in one file
+        - "prmc1_web_picoruby.js": PicoRuby.wasm 4.1.0 https://github.com/picoruby/picoruby in one file
     - PicoRuby.wasm contains PicoRuby, mruby, Prism, Mbed TLS, SQLite, etc. Their licenses are in "licenses",
       at the beginning of "prmc1_web_picoruby.js", and in "Licenses" at the bottom of the page
 
