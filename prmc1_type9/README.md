@@ -12,6 +12,16 @@ Required Software
     - PRMC-1 is developed for PicoRuby. FemtoRuby (R2P2 FEMTORUBY) is supported on a best-effort basis, without USB CDC MIDI Out
 - R2P2 Web Terminal https://picoruby.org/terminal
 
+Installation
+------------
+
+1. Write the UF2 file of R2P2 to Raspberry Pi Pico 2
+2. In R2P2 Web Terminal, upload "prmc1_type9.rb", choosing "Compile": it is compiled in the Web browser, and put on the Pico 2 as "/home/app.mrb"
+    - Without "Compile", it is compiled on the Pico 2, which fails with "Out of memory (NoMemoryError)" on R2P2 PICORUBY 4.1.0
+3. Turn the power off and on. PRMC-1 starts automatically
+
+After "prmc1_type9.rb" is modified (e.g. the constants at the top), do the steps 2 and 3 again.
+
 Required Hardware
 -----------------
 
@@ -173,6 +183,7 @@ Change History
 
 - Unreleased
     - Update R2P2 to 4.1.0, and PicoRuby.wasm of PRMC-1 Web to 4.1.0
+    - README: Add Installation: "prmc1_type9.rb" is to be compiled on the computer ("Compile" of R2P2 Web Terminal), as compiling it on the Pico 2 runs out of memory on R2P2 PICORUBY 4.1.0
     - Support FemtoRuby on a best-effort basis, without USB CDC MIDI Out
     - Change GATE_TIME to 5 (from 3)
 - Version 0.4.0 (2026-12-25)
